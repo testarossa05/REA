@@ -6,7 +6,7 @@ import { offer } from './orders';
 import { Sim } from './sim';
 import { newState, opIncome } from './state';
 import { TECHS } from './techs';
-import type { FacType, SimState } from './types';
+import type { FacType } from './types';
 import { cells, idx, roadLine } from './world';
 import type { Cell } from './world';
 
@@ -30,6 +30,8 @@ export interface ScenarioDef {
   learn: string[];
   years: number; // 0 = 무제한
   goals: Goal[];
+  /** 모든 목표를 같은 시점에 만족해야 한다 */
+  together?: boolean;
   make: () => Sim;
 }
 
@@ -55,12 +57,8 @@ function stockUp(sim: Sim, m: Record<string, number>) {
   for (const k in m) sim.add(k, m[k], BASE_PRICE[k]);
 }
 
-const maxMonth = (sim: Sim, f: (m: SimState['months'][number]) => number) => sim.s.months.reduce((a, m) => Math.max(a, f(m)), 0);
 const lastYear = (sim: Sim) => sim.recent(12);
-const intensity = (sim: Sim) => {
-  const l = sim.recent(6);
-  return l.crude > 1000 ? l.co2 / l.crude : 9;
-};
+const yearOp = (sim: Sim) => opIncome(lastYear(sim));
 
 /** 완성된 일관제철소 배치(견학·친환경 시나리오 공용) */
 function buildIntegrated(sim: Sim) {
@@ -141,16 +139,17 @@ export const SCENARIOS: ScenarioDef[] = [
     name: '전기로 미니밀 창업',
     tag: '입문 · 안내 있음',
     level: 1,
-    brief: '빈 부지와 2,400억원으로 전기로 → 빌릿 연주 → 철근압연의 짧은 공정을 짓는다. 제강의 기본 흐름과 원가 구조를 익히는 첫 시나리오.',
+    brief: '빈 부지와 2,600억원으로 전기로 → 빌릿 연주 → 철근압연의 짧은 공정을 짓는다. 제강의 기본 흐름과 원가 구조를 익히는 첫 시나리오.',
     learn: ['스크랩-전기로 공정', '연속주조의 주조속도와 과열도', '스크랩-철근 스프레드', '납기와 지체상금'],
     years: 4,
     goals: [
-      { id: 'g1', text: '철근 누적 판매', cur: (m) => (m.s.totals.mats.rebar ?? 0) / 10000, target: 100, unit: '만t' },
-      { id: 'g2', text: '월 영업이익 최고기록', cur: (m) => maxMonth(m, (k) => k.op), target: 130, unit: '억원' },
-      { id: 'g3', text: '회사 평점', cur: (m) => m.s.rating.total, target: 600, unit: '점' },
+      { id: 'g1', text: '철근 누적 판매', cur: (m) => (m.s.totals.mats.rebar ?? 0) / 10000, target: 200, unit: '만t' },
+      { id: 'g2', text: '전기로 전력 원단위', cur: (m) => Math.min(...m.live('eaf').map((f) => (f.rate > 1000 && f.kpi.eafKwh ? f.kpi.eafKwh : 999)), 999), target: 360, down: true, unit: 'kWh/t' },
+      { id: 'g3', text: '최근 1년 영업이익', cur: yearOp, target: 500, unit: '억원' },
+      { id: 'g4', text: '회사 평점', cur: (m) => m.s.rating.total, target: 640, unit: '점' },
     ],
     make: () => {
-      const sim = new Sim(newState({ scenario: 'mini', cash: 2400, credit: 1500, carbon: { on: true, price: 3, freePerT: 0.12, debt: 0, drift: 0.05 } }));
+      const sim = new Sim(newState({ scenario: 'mini', cash: 2600, credit: 1500, carbon: { on: true, price: 3, freePerT: 0.12, debt: 0, drift: 0.05 } }));
       sim.s.incCool = 60;
       sim.s.tut = 0;
       begin(sim);
@@ -164,12 +163,12 @@ export const SCENARIOS: ScenarioDef[] = [
     level: 2,
     brief: '이미 돌아가는 고로 일관제철소를 인수했다. 원료부터 열연코일까지 공정을 따라 둘러본 뒤, 조업조건을 다듬어 코크스비와 원가를 낮춘다.',
     learn: ['소결·코크스·고로의 역할', '전로의 열수지', '슬래브 연주와 열연의 온도 관리', '부생가스와 전력 수지'],
-    years: 4,
+    years: 5,
     goals: [
-      { id: 'g1', text: '고로 코크스비', cur: (m) => Math.min(...m.live('bf1', 'bf2').map((f) => (f.rate > 1000 ? f.kpi.cokeRate : 999)), 999), target: 360, down: true, unit: 'kg/t' },
-      { id: 'g2', text: '월 영업이익 최고기록', cur: (m) => maxMonth(m, (k) => k.op), target: 420, unit: '억원' },
-      { id: 'g3', text: '고급강(고강도·API·IF) 누적 판매', cur: (m) => premiumSold(m) / 10000, target: 25, unit: '만t', d: 1 },
-      { id: 'g4', text: '회사 평점', cur: (m) => m.s.rating.total, target: 680, unit: '점' },
+      { id: 'g1', text: '고로 코크스비', cur: (m) => Math.min(...m.live('bf1', 'bf2').map((f) => (f.rate > 1000 ? f.kpi.cokeRate : 999)), 999), target: 340, down: true, unit: 'kg/t' },
+      { id: 'g2', text: '최근 1년 영업이익', cur: yearOp, target: 4000, unit: '억원' },
+      { id: 'g3', text: '고급강(고강도·API·IF) 누적 판매', cur: (m) => premiumSold(m) / 10000, target: 60, unit: '만t', d: 1 },
+      { id: 'g4', text: '회사 평점', cur: (m) => m.s.rating.total, target: 760, unit: '점' },
     ],
     make: () => {
       const sim = new Sim(newState({ scenario: 'tour', cash: 2200, loan: 3000, credit: 9000, tech: ['t_ggbs'] }));
@@ -191,10 +190,10 @@ export const SCENARIOS: ScenarioDef[] = [
     learn: ['공정 간 능력 균형', '설비 배치와 열손실', '대규모 투자의 자금 계획', '부생가스 활용'],
     years: 8,
     goals: [
-      { id: 'g1', text: '조강 누적 생산', cur: (m) => m.s.totals.crude / 10000, target: 1000, unit: '만t', d: 0 },
-      { id: 'g2', text: '최근 1년 영업이익', cur: (m) => opIncome(lastYear(m)), target: 4500, unit: '억원' },
-      { id: 'g3', text: '차입금 잔액', cur: (m) => (m.s.totals.crude > 1e5 ? m.s.loan : 99999), target: 2000, down: true, unit: '억원' },
-      { id: 'g4', text: '회사 평점', cur: (m) => m.s.rating.total, target: 700, unit: '점' },
+      { id: 'g1', text: '조강 누적 생산', cur: (m) => m.s.totals.crude / 10000, target: 1200, unit: '만t', d: 0 },
+      { id: 'g2', text: '최근 1년 영업이익', cur: yearOp, target: 4500, unit: '억원' },
+      { id: 'g3', text: '차입금 잔액', cur: (m) => (m.s.totals.crude > 1e5 ? m.s.loan : 99999), target: 1000, down: true, unit: '억원' },
+      { id: 'g4', text: '회사 평점', cur: (m) => m.s.rating.total, target: 780, unit: '점' },
     ],
     make: () => {
       const sim = new Sim(newState({ scenario: 'integrated', cash: 14000, credit: 8000 }));
@@ -211,10 +210,11 @@ export const SCENARIOS: ScenarioDef[] = [
     brief: '2030년, 배출권 가격이 해마다 뛰고 무상할당은 줄었다. 잘 돌아가는 고로 제철소를 멈추지 않으면서 저탄소 공정으로 갈아탄다.',
     learn: ['공정별 CO₂ 원단위', '수소환원·전기로 전환', '전력 배출계수의 의미', '탄소비용과 투자 판단'],
     years: 12,
+    together: true,
     goals: [
-      { id: 'g1', text: '최근 6개월 CO₂ 원단위', cur: intensity, target: 1.0, down: true, unit: 't/t', d: 2 },
+      { id: 'g1', text: '최근 6개월 CO₂ 원단위', cur: (m) => m.intensity(), target: 0.8, down: true, unit: 't/t', d: 2 },
       { id: 'g2', text: '최근 1년 조강생산', cur: (m) => lastYear(m).crude / 10000, target: 200, unit: '만t', d: 0 },
-      { id: 'g3', text: '최근 1년 영업이익', cur: (m) => opIncome(lastYear(m)), target: 800, unit: '억원' },
+      { id: 'g3', text: '최근 1년 영업이익', cur: yearOp, target: 1500, unit: '억원' },
     ],
     make: () => {
       const sim = new Sim(
@@ -225,7 +225,7 @@ export const SCENARIOS: ScenarioDef[] = [
           loan: 2000,
           credit: 9000,
           tech: ['t_pci', 't_ggbs', 't_trt', 't_ldg', 't_bag', 't_dri', 't_ems', 't_hcr'],
-          carbon: { on: true, price: 5, freePerT: 1.3, debt: 0, drift: 0.16, cut: 0.05 },
+          carbon: { on: true, price: 5, freePerT: 1.3, debt: 0, drift: 0.16, cut: 0.05, pass: 0.5, prem: 6 },
         }),
       );
       buildIntegrated(sim);
@@ -274,14 +274,21 @@ export const scenarioOf = (id: string) => SCENARIOS.find((s) => s.id === id) ?? 
 
 export const goalDone = (g: Goal, sim: Sim) => (g.down ? g.cur(sim) <= g.target : g.cur(sim) >= g.target);
 
-/** 매일 목표를 평가한다. 한 번 달성한 목표는 유지된다. */
+/** 매일 목표를 평가한다. 한 번 달성한 목표는 유지되고, together 시나리오만 지금 만족하는지로 센다. */
 export function checkGoals(sim: Sim) {
   const s = sim.s;
   const sc = scenarioOf(s.scenario);
   if (!sc.goals.length || s.won) return;
   for (const g of sc.goals) {
-    if (s.goalsDone.includes(g.id) || !goalDone(g, sim)) continue;
+    const has = s.goalsDone.includes(g.id);
+    if (!goalDone(g, sim)) {
+      if (has && sc.together) s.goalsDone = s.goalsDone.filter((k) => k !== g.id);
+      continue;
+    }
+    if (has) continue;
     s.goalsDone.push(g.id);
+    if (s.flags[`goal_${g.id}`]) continue;
+    s.flags[`goal_${g.id}`] = 1;
     sim.news('good', `목표 달성: ${g.text}`);
     sim.fx.push({ kind: 'goal', text: g.text });
   }

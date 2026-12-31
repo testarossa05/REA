@@ -1,5 +1,5 @@
 import preact from '@preact/preset-vite';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 // 기본 모드: Electron(file://)에서 읽는 dist/
@@ -17,5 +17,6 @@ export default defineConfig(({ mode }) => {
       modulePreload: false,
     },
     server: { port: 5173, strictPort: true },
+    test: { testTimeout: 60_000 },
   };
 });

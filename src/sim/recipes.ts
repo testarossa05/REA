@@ -284,7 +284,7 @@ export function eaf(f: Facility, c: Ctx): Recipe {
   const s = 1 - d - h;
   const useHM = c.stock('hotmetal') > 300;
   const met = c.attr('dri').met ?? 94;
-  const yS = g.yld - 0.0011 * (o2 - 32) - Math.max(0, o2 - 42) * 0.002;
+  const yS = g.yld - 0.0006 * (o2 - 32) - Math.max(0, o2 - 42) * 0.0025;
   const yD = 0.88 + (met - 94) * 0.006;
   const charge = 1 / (s * yS + d * yD + h * 0.94);
   const hot = has(f, 'hotdri') ? 120 * d : 0;

@@ -116,6 +116,7 @@ export class Sim implements Ctx {
   price(id: string) {
     let p = this.s.market.price[id] ?? 0;
     if (id === 'scrap') p += SCRAP_GRADES[this.s.scrapGrade].add;
+    else if (MAT[id as Mat]?.group === 'product') p += this.s.carbon.bonus ?? 0;
     return p;
   }
   hmDrop(f: Facility) {
@@ -693,7 +694,12 @@ export class Sim implements Ctx {
     // 압연·연주에서 잘라낸 크롭은 사내 스크랩으로 되돌린다(스케일 손실 제외)
     if (CROP.has(f.type)) {
       const back = Math.max(0, steelIn - steelOut) * 0.8;
-      if (back > 0 && this.space('scrap') > 0) this.add('scrap', Math.min(back, this.space('scrap')), s.avg.scrap * 0.6);
+      const got = Math.min(back, this.space('scrap'));
+      if (got > 0) {
+        const p = s.avg.scrap * 0.6;
+        this.add('scrap', got, p);
+        this.expense('raw', -(got * p) / 10000); // 되돌린 스크랩만큼 원료비에서 공제한다
+      }
     }
     const E = this.e;
     E.low += r.low * q;
@@ -1136,6 +1142,11 @@ export class Sim implements Ctx {
       const v = (net * s.carbon.price) / 10000;
       this.pay('carbon', v > 0 ? v : v * 0.7); // 남는 배출권은 할인된 값에 판다
     }
+  }
+  /** 최근 6개월 조강 1t당 CO₂. 사 온 전력의 간접배출을 포함한다 */
+  intensity() {
+    const l = this.recent(6);
+    return l.crude > 1000 ? l.co2 / l.crude : 9;
   }
   /** 지금 조강 1t당 받는 무상할당(tCO₂). 시나리오에 따라 해마다 줄어든다 */
   freeAlloc() {

@@ -56,6 +56,16 @@ const SHOCKS: Shock[] = [
 /** 값을 흔들지 않고 살 수 있는 스크랩 t/일 */
 export const SCRAP_POOL = 6000;
 
+/** 값을 정하는 고로 제철소의 직접배출(tCO₂/t)과, 저탄소강 웃돈이 붙기 시작하는 원단위 */
+const BF_BENCH = 1.9;
+export const PREM_FROM = 1.2;
+
+/** 고로 제철소가 치르는 탄소비용 가운데 철강값에 얹히는 몫(만원/t) */
+export function passThrough(sim: Sim) {
+  const c = sim.s.carbon;
+  return c.pass ? c.pass * c.price * Math.max(0, BF_BENCH - sim.freeAlloc()) : 0;
+}
+
 const STEP = 3; // 가격 기록 간격(일)
 export const HIST_STEP = STEP;
 export const HIST_MAX = 244;
@@ -68,6 +78,8 @@ export function daily(sim: Sim) {
   const yrs = s.t / 365;
   // 철강재 공통 잡음
   M.base._steel = ar(M.base._steel, 0.006, s);
+  const pass = passThrough(sim);
+  s.carbon.bonus = s.carbon.prem ? s.carbon.prem * Math.min(1, Math.max(0, PREM_FROM - sim.intensity())) : 0;
 
   for (const id in BASE_PRICE) {
     if (id === 'co2') continue;
@@ -76,6 +88,7 @@ export function daily(sim: Sim) {
     M.base[id] = ar(M.base[id], d.vol, s);
     let p = BASE_PRICE[id] * (1 + d.amp * Math.sin(M.phase - d.lag)) * (1 + M.base[id] + (steel ? M.base._steel : 0));
     if (d.drift) p *= Math.pow(1 + d.drift, yrs);
+    if (steel) p += pass * (id === 'rebar' || id === 'billet' ? 0.3 : 1);
     const ev = M.mult[id];
     if (ev) p *= 1 + (ev.v - 1) * Math.min(1, ev.left / 20);
     // 내가 한꺼번에 많이 팔면 스팟가격이 밀린다

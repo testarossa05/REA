@@ -1,6 +1,7 @@
 // 인력·평점 창
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
+import { WAGE_YEAR } from '../../sim/econ';
 import { greenScore, staffTotal } from '../../sim/rating';
 import { num, won } from '../format';
 import { Btn, Meter, Sec, WikiLink, Window, tone } from '../kit';
@@ -21,7 +22,7 @@ export function StaffWin({ w }: { w: Win }) {
   return (
     <Window w={w} title="인력">
       <p>
-        전체 인원 <b class="n">{num(total)}</b>명. 조업인원은 설비를 지으면 자동으로 배치되고, 아래 인력만 직접 정합니다.
+        전체 인원 <b class="n">{num(total)}</b>명. 조업인원은 설비를 지으면 자동으로 배치되고 1명에 연 {won(WAGE_YEAR, 1)}이 듭니다. 아래 인력만 직접 정하며, 비용에는 급여와 함께 교육·점검·시험에 쓰는 활동비가 들어 있습니다.
       </p>
       <div class="col" style={{ marginTop: '.7rem' }}>
         {KIND.map((k) => {

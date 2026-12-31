@@ -292,7 +292,21 @@ export interface SimState {
   safeScore: number;
   morale: number;
   en: EnergyState;
-  carbon: { on: boolean; price: number; freePerT: number; debt: number; drift: number; cut?: number };
+  carbon: {
+    on: boolean;
+    price: number;
+    freePerT: number;
+    debt: number;
+    drift: number;
+    /** 무상할당이 해마다 줄어드는 비율 */
+    cut?: number;
+    /** 고로 제철소의 탄소비용이 철강값에 옮겨 붙는 비율 */
+    pass?: number;
+    /** 배출이 0일 때 받는 저탄소강 웃돈(만원/t) */
+    prem?: number;
+    /** 지금 내 제품이 받는 저탄소강 웃돈(만원/t) */
+    bonus?: number;
+  };
   news: NewsItem[];
   incident: ActiveIncident | null;
   incCool: number;

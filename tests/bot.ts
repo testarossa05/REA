@@ -23,13 +23,17 @@ export interface Opt {
   research?: string[];
   /** 매일 부르는 추가 조작 */
   each?: (sim: Sim, day: number) => void;
+  /** 시장·주문·고장의 난수를 바꾼다 */
+  seed?: number;
+  /** 참이면 그날 끝낸다 */
+  stop?: (sim: Sim) => boolean;
   log?: number;
 }
 
 const RESEARCH: Record<Skill, string[]> = {
   0: [],
   1: ['t_pci', 't_ldg', 't_hcr', 't_trt', 't_rh'],
-  2: ['t_pci', 't_trt', 't_ldg', 't_hcr', 't_rh', 't_ems', 't_combi', 't_hmpt', 't_bag', 't_bell', 't_cdq', 't_l2', 't_agc', 't_pdm', 't_ai'],
+  2: ['t_preheat', 't_pci', 't_trt', 't_ldg', 't_hcr', 't_rh', 't_ems', 't_combi', 't_hmpt', 't_bag', 't_bell', 't_cdq', 't_l2', 't_agc', 't_pdm', 't_ai'],
 };
 const UPGRADES: Record<Skill, string[]> = {
   0: [],
@@ -52,6 +56,7 @@ export function play(scenario: string, o: Opt): Result {
   const s = sim.s;
   sim.checkGoals = checkGoals;
   s.tut = -1;
+  if (o.seed) s.rng = o.seed;
   if (o.incidents) sim.pickIncident = pickIncident;
   else s.flags.incidents = 0;
   const goals: Record<string, number> = {};
@@ -59,7 +64,6 @@ export function play(scenario: string, o: Opt): Result {
   const todo = [...(o.build ?? [])];
   for (const [a, b, c, d] of o.roads ?? []) sim.addRoad(roadLine(a, b, c, d));
   let minCash = s.cash;
-  let months = s.months.length;
 
   for (let i = 0; i < o.years * 3650; i++) {
     sim.step();
@@ -85,7 +89,7 @@ export function play(scenario: string, o: Opt): Result {
     o.each?.(sim, d);
 
     if (o.log && d % o.log === 0) lines.push(status(sim, d));
-    if (s.months.length !== months) months = s.months.length;
+    if (o.stop?.(sim)) break;
   }
   const margins = s.months.filter((m) => m.rev > 50).map((m) => (m.op / m.rev) * 100);
   return { sim, goals, minCash, margins, lines };
@@ -114,6 +118,7 @@ function manage(sim: Sim, skill: Skill, d: number, research: string[]) {
   set('sinter', { basicity: 1.9, breeze: 51 });
   set('ccm_s', { sh: 22 });
   set('ccm_b', { sh: 22 });
+  set('eaf', { o2: skill === 2 ? 42 : 36 });
   for (const f of sim.list('bf1', 'bf2'))
     if (f.upgrades.includes('pci') && sim.stock('pci') > 1000) for (const [k, v] of Object.entries(skill === 2 ? { pci: 160, temp: 1210, o2: 3 } : { pci: 130, temp: 1160, o2: 1.5 })) sim.setParam(f.id, k, v);
   for (const f of sim.list('bof')) if (f.kpi.scrapMax) sim.setParam(f.id, 'scrap', Math.floor(f.kpi.scrapMax - 1));
@@ -163,6 +168,8 @@ export const MINI: Pick<Opt, 'roads' | 'build'> = {
     ['warehouse', 9, 31, 1],
     ['maint', 14, 31],
     ['lf', 25, 35],
+    ['safety', 22, 35],
+    ['rnd', 18, 35],
   ],
 };
 
@@ -201,3 +208,47 @@ export const GREENFIELD: Pick<Opt, 'roads' | 'build'> = {
     ['yard', 47, 16],
   ],
 };
+
+/** 탄소중립 전환: 전기로 3기를 세운 뒤 closeAt일에 고로 계통을 걷어 낸다 */
+export function convert(closeAt: number, scrapGrade = 1) {
+  let step = 0;
+  return (sim: Sim, d: number) => {
+    const s = sim.s;
+    const put = (t: FacType, x: number, y: number) => {
+      const r = sim.place(t, x, y, 0);
+      if (!r.ok) throw new Error(`${t} (${x},${y}) ${r.why}`);
+    };
+    if (step === 0 && d >= 30 && s.cash > 3500) {
+      sim.addRoad(roadLine(27, 5, 27, 33));
+      put('eaf', 23, 26);
+      put('eaf', 23, 22);
+      put('lf', 25, 20);
+      put('substation', 25, 15);
+      put('scrapyard', 28, 5);
+      step = 1;
+    } else if (step === 1 && s.cash > 2500 && sim.live('eaf').length === 2) {
+      put('lf', 25, 18);
+      put('substation', 25, 12);
+      put('warehouse', 3, 35);
+      put('eaf', 23, 8);
+      s.scrapGrade = scrapGrade;
+      step = 2;
+    } else if (step === 2 && d >= closeAt && sim.live('eaf').length === 3) {
+      for (const f of sim.list('bf1', 'sinter', 'coke', 'bof')) sim.demolish(f.id);
+      step = 3;
+    }
+  };
+}
+
+/** 상태에 숫자가 아닌 값이나 음수 재고가 섞이지 않았는지 살핀다 */
+export function sick(sim: Sim) {
+  const bad: string[] = [];
+  const walk = (v: unknown, path: string) => {
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) bad.push(`${path}=${v}`);
+    } else if (v && typeof v === 'object') for (const k in v) walk((v as Record<string, unknown>)[k], `${path}.${k}`);
+  };
+  walk(sim.s, 's');
+  for (const k in sim.s.stock) if (sim.s.stock[k] < -1e-6) bad.push(`재고 ${k}=${sim.s.stock[k]}`);
+  return bad;
+}

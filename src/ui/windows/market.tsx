@@ -1,7 +1,7 @@
 // 시장 창: 가격 추이, 스프레드, 스팟 판매 설정
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
-import { HIST_STEP, SCRAP_POOL, priceName, unitOf } from '../../sim/market';
+import { HIST_STEP, PREM_FROM, SCRAP_POOL, passThrough, priceName, unitOf } from '../../sim/market';
 import { DEPTH, PRODUCTS, SEMI_SALE } from '../../sim/materials';
 import type { Sim } from '../../sim/sim';
 import { dateOf } from '../../sim/state';
@@ -108,7 +108,17 @@ export function MarketWin({ w }: { w: Win }) {
               })}
             </tbody>
           </table>
-          {w.tab !== 'raw' && <p class="sub">자동 판매를 켜면 주문 출하 후 남는 물량과 다음 공정에 쓰고 남은 물량을 매일 스팟 시장에 팝니다.</p>}
+          {w.tab !== 'raw' && (
+            <p class="sub">
+              자동 판매를 켜면 주문 출하 후 남는 물량과 다음 공정에 쓰고 남은 물량을 매일 스팟 시장에 팝니다. 규격이나 품질을 못 맞춘 고급강은 일반강 값에 팔리고, 제품창고가 75%를 넘게 차면 재고를 밀어내느라 값이 더 떨어집니다.
+            </p>
+          )}
+          {w.tab === 'steel' && !!sim.s.carbon.pass && (
+            <p class="sub">
+              지금 철강값에는 고로 제철소의 탄소비용 가운데 톤당 약 {num(passThrough(sim), 1)}만원이 얹혀 있습니다. 내 제품은 원단위 {sim.intensity() < 9 ? `${num(sim.intensity(), 2)}t/t` : '집계 전이'}로 저탄소강 웃돈을{' '}
+              {sim.s.carbon.bonus ? <b>톤당 {num(sim.s.carbon.bonus, 1)}만원 더 받습니다.</b> : `받지 못합니다. ${num(PREM_FROM, 1)}t/t 아래로 낮추면 붙습니다.`}
+            </p>
+          )}
         </>
       )}
     </Window>

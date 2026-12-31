@@ -18,6 +18,12 @@ export const SOURCES: Source[] = [
   { topic: '원료와 시세', value: '2026년 12월 국내 열연 유통가 톤당 90만원 초중반', name: '철강금속신문(2026-12)', url: 'https://www.snmnews.com/news/articleView.html?idxno=579282', kind: '언론' },
   { topic: '원료와 시세', value: '중국 고로 강 1톤에 철광석 1.6t, 원료탄 0.54t을 쓰는 스프레드 계산', name: 'Argus', url: 'https://www.argusmedia.com/ja/news-and-insights/latest-market-news/1843162-analysis-iron-ore-rally-squeezes-china-steel-margins', kind: '시황기관' },
   { topic: '원료와 시세', value: '용선 원가 = 1.6 × 철광석 + 0.77 × 강점탄', name: 'Fastmarkets Ferrous Analytics (2022-10)', url: 'https://xml.metalbulletin.com/Assets/pdf/Ferrous%20analytics/FerrousAnalytics_October2022.pdf', kind: '시황기관' },
+  { topic: '원료와 시세', value: '2026년 4월 국내 열연 유통가 톤당 93만원(연초 80만원)', name: '뉴시스(2026-04-17)', url: 'https://mobile.newsis.com/view/NISX20260417_0003595740', kind: '언론' },
+  { topic: '원료와 시세', value: '2026년 4월 둘째 주 국내 철근 톤당 81만원 선', name: '증권사 산업 보고서(2026-04-13)', url: 'https://stock.pstatic.net/stock-research/industry/57/20260413_industry_238240000.pdf', kind: '시황기관' },
+  { topic: '원료와 시세', value: '일본·중국산 열연에 덤핑방지관세 28.16~33.43% 또는 가격인상약속을 5년간 적용하기로 의결(2026-02)', name: '산업통상부', url: 'https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/171530/view', kind: '협회·공공' },
+  // 경영
+  { topic: '철강사 경영', value: '포스코 별도 2025년 매출 35조 110억원, 영업이익 1조 7,800억원, 영업이익률 5.1%', name: 'SMM 글로벌 철강사 특집', url: 'https://news.metal.com/ko/newscontent/103877019-smm-글로벌-철강사-특집-posco-사업-실적-보고서', kind: '시황기관' },
+  { topic: '철강사 경영', value: '포스코 2025년 말 정규직 16,299명, 1인 평균 급여 1억 1,600만원', name: 'CEO스코어데일리(2026-04-15)', url: 'https://www.ceoscoredaily.com/page/view/2026041509492621680', kind: '언론' },
   // 소결·코크스
   { topic: '소결과 코크스', value: '소결 분코크스 원단위, 염기도, 생산성 범위', name: 'SAGE 소결 연구', url: 'https://journals.sagepub.com/doi/10.1177/03019233251357167', kind: '논문' },
   { topic: '소결과 코크스', value: '소결 분코크스와 생산성', name: 'ISIJ International 55(4)', url: 'https://www.jstage.jst.go.jp/article/isijinternational/55/4/55_758/_html/-char/en', kind: '논문' },
@@ -76,4 +82,6 @@ export const SOURCES: Source[] = [
   { topic: '탄소와 안전 제도', value: 'CBAM 확정기간 2026-01-01 시작, 인증서 판매 2027-02-01', name: '법무법인 세종 뉴스레터', url: 'https://www.shinkim.com/kor/media/newsletter/3244', kind: '언론' },
   { topic: '탄소와 안전 제도', value: '중대재해처벌법 50인 미만 사업장 적용(2024-01-27)', name: '뉴시스(2024-01)', url: 'https://www.newsis.com/view/NISX20240125_0002605330', kind: '언론' },
   { topic: '탄소와 안전 제도', value: '영국 CO 노출기준 8시간 30ppm, 15분 200ppm', name: 'UK HSL BMGV 자료', url: 'https://www.hsl.gov.uk/media/1661150/bmgv_co.docx', kind: '협회·공공' },
+  { topic: '탄소와 안전 제도', value: '무배출에 가까운 강재의 문턱: 스크랩 0%면 조강 1톤당 400kg, 100%면 50kg CO₂e(IEA 제안과 같은 값)', name: 'Climate Group SteelZero', url: 'https://www.theclimategroup.org/hubfs/SteelZero/SteelZero%20mass%20balance%20position_clean.pdf', kind: '협회·공공' },
+  { topic: '탄소와 안전 제도', value: '무배출·저배출 철강과 시멘트 정의', name: 'IEA(2024)', url: 'https://www.iea.org/reports/definitions-for-near-zero-and-low-emissions-steel-and-cement-and-underlying-emissions-measurement-methodologies/executive-summary', kind: '협회·공공' },
 ];

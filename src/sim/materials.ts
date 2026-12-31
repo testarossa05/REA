@@ -158,14 +158,14 @@ export const BASE_PRICE: Record<string, number> = {
   // 반제품
   pigiron: 52,
   dri: 50,
-  billet: 66,
+  billet: 68,
   slab_CQ: 66,
   slab_HS: 72,
   slab_LP: 82,
   slab_IF: 76,
   slag: 1.8,
   // 제품
-  rebar: 81,
+  rebar: 84,
   hrc_CQ: 86,
   hrc_HS: 94,
   hrc_LP: 112,
