@@ -7,7 +7,7 @@ import { GameScene } from '../render/scene';
 import type { Tod } from '../render/scene';
 import { HAUL } from '../sim/econ';
 import { DEF, footprint } from '../sim/facilities';
-import { loadFrom, pack, readPref, saveTo, unpack, writePref } from '../sim/save';
+import { FRAMED, loadFrom, pack, readPref, saveTo, unpack, writePref } from '../sim/save';
 import type { Slot } from '../sim/save';
 import { SCENARIOS, checkGoals, scenarioOf } from '../sim/scenarios';
 import { DT, HM_DROP, ROAD_COST, Sim } from '../sim/sim';
@@ -100,6 +100,23 @@ export const WINDEF: Record<string, { w: number; at: 'l' | 'r' | 'c'; tab?: stri
   map: { w: 26, at: 'r' },
 };
 
+/** 클립보드에 복사한다. 새 API가 막힌 틀에서는 옛 방식으로 한 번 더 시도한다 */
+async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const a = document.createElement('textarea');
+    a.value = text;
+    a.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(a);
+    a.select();
+    const ok = document.execCommand('copy');
+    a.remove();
+    return ok;
+  }
+}
+
 class Game {
   sim: Sim | null = null;
   scene!: GameScene;
@@ -163,13 +180,20 @@ class Game {
     this.applyPrefs();
     this.bind(canvas);
     this.toTitle();
+    // 창을 바로 닫거나 새로 고쳐도 진행이 남게 한다
+    addEventListener('pagehide', () => this.autosave());
     this.last = performance.now();
     requestAnimationFrame(this.loop);
   }
 
+  /** 게임을 떠날 때 자동 저장 칸에 남긴다. 파산한 게임은 남기지 않는다 */
+  private autosave() {
+    if (this.sim && this.screen === 'play' && this.prefs.autosave && this.sim.s.won !== -1) saveTo('auto', this.sim);
+  }
+
   /** 첫 화면: 돌아가는 제철소를 배경으로 보여 준다 */
   toTitle() {
-    if (this.sim && this.screen === 'play' && this.prefs.autosave && this.sim.s.won !== -1) saveTo('auto', this.sim);
+    this.autosave();
     this.screen = 'title';
     this.wins = [];
     this.toasts = [];
@@ -248,6 +272,11 @@ class Game {
       if (await d.saveFile(name, text)) this.say('good', '파일로 저장했습니다');
       return;
     }
+    if (FRAMED) {
+      if (await copy(text)) this.say('good', '저장 내용을 복사했습니다. 메모장에 붙여 .json 파일로 저장하세요');
+      else this.say('bad', '이 환경에서는 저장 내용을 복사할 수 없습니다');
+      return;
+    }
     try {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -260,7 +289,7 @@ class Game {
   }
 
   quit() {
-    if (this.sim && this.screen === 'play' && this.prefs.autosave && this.sim.s.won !== -1) saveTo('auto', this.sim);
+    this.autosave();
     void window.steelDesktop?.quit();
   }
 

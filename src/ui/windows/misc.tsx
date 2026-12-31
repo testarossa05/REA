@@ -6,7 +6,7 @@ import { game } from '../../game/game';
 import type { Gfx, Win } from '../../game/game';
 import { advise } from '../../sim/advice';
 import { DEF } from '../../sim/facilities';
-import { SLOTS, metas, wipe } from '../../sim/save';
+import { EXPORT, SLOTS, metas, wipe } from '../../sim/save';
 import type { Slot } from '../../sim/save';
 import { goalDone, scenarioOf } from '../../sim/scenarios';
 import { dateStr } from '../../sim/state';
@@ -317,10 +317,10 @@ export function SettingsWin({ w }: { w: Win }) {
             </tbody>
           </table>
           <Check v={p.autosave} onChange={(v) => game.setPref('autosave', v)}>
-            매달 자동 저장
+            매달, 그리고 게임을 나갈 때 자동 저장
           </Check>
           <div class="row wrap">
-            <Btn onClick={() => void game.exportFile()}>파일로 내보내기</Btn>
+            <Btn onClick={() => void game.exportFile()}>{EXPORT}</Btn>
             <Btn onClick={() => file.current?.click()}>파일에서 불러오기</Btn>
             <input
               ref={file}

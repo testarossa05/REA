@@ -66,6 +66,10 @@ export function unpack(text: string): Sim {
   return new Sim(s);
 }
 
+/** 다른 페이지의 틀(iframe) 안에서는 브라우저가 내려받기를 막으므로 파일 대신 클립보드로 내보낸다 */
+export const FRAMED = typeof window !== 'undefined' && window.self !== window.top;
+export const EXPORT = FRAMED ? '저장 내용 복사' : '파일로 내보내기';
+
 const store = (): Storage | null => {
   try {
     return window.localStorage;
@@ -76,14 +80,14 @@ const store = (): Storage | null => {
 
 export function saveTo(slot: Slot, sim: Sim): string {
   const ls = store();
-  if (!ls) return '이 환경에서는 저장소를 쓸 수 없습니다. 「파일로 내보내기」를 이용하세요.';
+  if (!ls) return `이 환경에서는 저장소를 쓸 수 없습니다. 「${EXPORT}」를 이용하세요.`;
   try {
     ls.setItem(PREFIX + slot, pack(sim));
     const m: SaveMeta = { slot, scenario: sim.s.scenario, t: sim.s.t, startYear: sim.s.startYear, cash: sim.s.cash, rating: sim.s.rating.total, at: Date.now() };
     ls.setItem(`${PREFIX + slot}.meta`, JSON.stringify(m));
     return '';
   } catch {
-    return '저장 공간이 부족해 저장하지 못했습니다. 「파일로 내보내기」를 이용하세요.';
+    return `저장 공간이 부족해 저장하지 못했습니다. 「${EXPORT}」를 이용하세요.`;
   }
 }
 export function loadFrom(slot: Slot): Sim {
