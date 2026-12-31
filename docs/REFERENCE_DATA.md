@@ -399,6 +399,6 @@
 - 발전 부문 유상할당 비율 15%에서 2030년 50%까지 단계 상향. [경향신문(2025-12)](https://www.khan.co.kr/article/202512282046015) (언론)
 - CBAM 확정기간 2026-01-01 시작, 인증서 판매 2027-02-01. [법무법인 세종 뉴스레터](https://www.shinkim.com/kor/media/newsletter/3244) (언론)
 - 중대재해처벌법 50인 미만 사업장 적용(2024-01-27). [뉴시스(2024-01)](https://www.newsis.com/view/NISX20240125_0002605330) (언론)
-- 영국 CO 노출기준 8시간 30ppm, 15분 200ppm. [UK HSL BMGV 자료](https://www.hsl.gov.uk/media/1661150/bmgv_co.docx) (협회·공공)
+- 영국 CO 노출기준 8시간 20ppm, 15분 100ppm(EH40 4판 인용). [UK Health Security Agency 일산화탄소 자료](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/1077807/UKHSA-incident-management-carbon-monoxide.pdf) (협회·공공)
 - 무배출에 가까운 강재의 문턱: 스크랩 0%면 조강 1톤당 400kg, 100%면 50kg CO₂e(IEA 제안과 같은 값). [Climate Group SteelZero](https://www.theclimategroup.org/hubfs/SteelZero/SteelZero%20mass%20balance%20position_clean.pdf) (협회·공공)
 - 무배출·저배출 철강과 시멘트 정의. [IEA(2024)](https://www.iea.org/reports/definitions-for-near-zero-and-low-emissions-steel-and-cement-and-underlying-emissions-measurement-methodologies/executive-summary) (협회·공공)
