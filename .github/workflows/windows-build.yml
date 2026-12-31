@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  checks: write
 
 concurrency:
   group: win-${{ github.ref }}
@@ -75,20 +74,3 @@ jobs:
           path: upload/
           compression-level: 0
           if-no-files-found: ignore
-
-      # 임시 보고: 다른 곳에서 만든 실행파일과 내용이 같은지 견주기 위한 해시
-      - name: Report
-        if: always()
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          function Post($name, $summary, $text) {
-            $body = @{ name = $name; head_sha = $env:GITHUB_SHA; status = 'completed'; conclusion = 'neutral'; output = @{ title = $name; summary = $summary; text = $text } } | ConvertTo-Json -Depth 5
-            Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/check-runs" -Headers @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' } -ContentType 'application/json; charset=utf-8' -Body $body | Out-Null
-          }
-          $root = (Resolve-Path release/win-unpacked).Path
-          $list = Get-ChildItem -Recurse -File $root | Sort-Object FullName | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower()) $($_.Length) $($_.FullName.Substring($root.Length + 1).Replace('\', '/'))" }
-          $top = Get-ChildItem upload | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower()) $($_.Length) $($_.Name)" }
-          Post 'hashes' ($top -join "`n") ($list -join "`n")
-          foreach ($k in 'unpacked', 'portable') { if (Test-Path "test-output/$k/smoke.json") { Post "smoke-$k" (Get-Content -Raw "test-output/$k/smoke.json") '-' } }
