@@ -1,0 +1,75 @@
+{
+  "name": "steel-tycoon",
+  "productName": "Steel Tycoon",
+  "version": "0.1.0",
+  "description": "제철소 경영 시뮬레이션 - 철강 공정과 산업을 배우는 타이쿤 게임",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "author": "Steel Tycoon Project",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build",
+    "build:single": "vite build --mode single",
+    "start": "vite build && electron .",
+    "dist:win": "vite build && electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/three": "^0.188.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.steeltycoon.game",
+    "productName": "SteelTycoon",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "ko",
+      "en-US"
+    ],
+    "asar": true,
+    "compression": "normal",
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "SteelTycoon-${version}-win-x64-portable.${ext}"
+    },
+    "artifactName": "SteelTycoon-${version}-win-x64.${ext}"
+  }
+}

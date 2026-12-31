@@ -1,0 +1,62 @@
+name: Windows build
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: win-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:single
+      - run: npm run dist:win
+
+      # 실제 Windows에서 exe를 띄워 화면과 상태를 남긴다
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force test-output | Out-Null
+          $out = Join-Path $PWD 'test-output'
+          $p = Start-Process -FilePath 'release/win-unpacked/SteelTycoon.exe' -ArgumentList "--smoke-test=$out" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'smoke test timeout' }
+          Get-Content test-output/smoke.json
+          if ($p.ExitCode -ne 0) { throw "smoke test exit code $($p.ExitCode)" }
+
+      - name: Collect
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force upload | Out-Null
+          if (Test-Path dist-single/index.html) { Copy-Item dist-single/index.html upload/SteelTycoon.html }
+          Copy-Item release/*.exe, release/*.zip upload/ -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test
+          path: test-output/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SteelTycoon-windows
+          path: upload/
+          compression-level: 0
+          if-no-files-found: ignore
