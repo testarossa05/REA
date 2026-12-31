@@ -164,14 +164,15 @@ const bf: Dia = {
     g.mark(7, CX - 104, 34, [CX - 80, 24]);
     // 계기
     const x = 494;
-    g.tag(x, 14, '코크스비', `${fmt(v.k.cokeRate)} kg/t`);
-    g.tag(x, 62, '미분탄비', `${fmt(pci)} kg/t`);
-    g.tag(x, 110, '열풍온도', `${fmt(v.p.temp)}℃`);
-    g.tag(x, 158, '산소부화', `${fmt(v.p.o2, 1)} %`);
-    g.tag(x, 206, '화염온도', `${fmt(raft)}℃`, { bad: raft > 2320 || raft < 2080 });
-    g.tag(x, 254, '노황 안정도', `${fmt(v.k.stab)} 점`, { bad: (v.k.stab ?? 100) < 70 });
-    g.tag(x, 302, '용선 [Si]', `${fmt(v.k.hmSi, 2)} %`);
-    g.tag(x, 350, '출선비', `${fmt(v.k.bfProd, 2)} t/㎥·일`, { w: 134 });
+    const w = 134;
+    g.tag(x, 14, '코크스비', `${fmt(v.k.cokeRate)} kg/t`, { w });
+    g.tag(x, 62, '미분탄비', `${fmt(pci)} kg/t`, { w });
+    g.tag(x, 110, '열풍온도', `${fmt(v.p.temp)}℃`, { w });
+    g.tag(x, 158, '산소부화', `${fmt(v.p.o2, 1)} %`, { w });
+    g.tag(x, 206, '화염온도', `${fmt(raft)}℃`, { w, bad: raft > 2320 || raft < 2080 });
+    g.tag(x, 254, '노황 안정도', `${fmt(v.k.stab)} 점`, { w, bad: (v.k.stab ?? 100) < 70 });
+    g.tag(x, 302, '용선 [Si]', `${fmt(v.k.hmSi, 2)} %`, { w });
+    g.tag(x, 350, '출선비', `${fmt(v.k.bfProd, 2)} t/㎥·일`, { w });
   },
 };
 

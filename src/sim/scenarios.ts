@@ -225,7 +225,7 @@ export const SCENARIOS: ScenarioDef[] = [
           loan: 2000,
           credit: 9000,
           tech: ['t_pci', 't_ggbs', 't_trt', 't_ldg', 't_bag', 't_dri', 't_ems', 't_hcr'],
-          carbon: { on: true, price: 5, freePerT: 1.3, debt: 0, drift: 0.16 },
+          carbon: { on: true, price: 5, freePerT: 1.3, debt: 0, drift: 0.16, cut: 0.05 },
         }),
       );
       buildIntegrated(sim);

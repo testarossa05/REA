@@ -153,7 +153,7 @@ function Carbon({ sim }: { sim: Sim }) {
   const crude = s.flows.crude ?? 0;
   const now = crude > 100 ? e.co2 / crude : 0;
   const direct = Math.max(0, e.co2 - e.co2s2);
-  const net = crude > 100 ? direct / crude - s.carbon.freePerT : 0;
+  const net = crude > 100 ? direct / crude - sim.freeAlloc() : 0;
   const ms = s.months.slice(-36);
   const base = s.startYear * 12;
   // worldsteel 2024년 실적(CO2, 조강 1t당)
@@ -190,7 +190,7 @@ function Carbon({ sim }: { sim: Sim }) {
           </tr>
           <tr>
             <td data-tip="정부가 공짜로 나눠 주는 배출권. 이만큼은 비용이 들지 않습니다.">무상할당</td>
-            <td class="r n">조강 1t당 {num(s.carbon.freePerT, 2)}t</td>
+            <td class="r n">조강 1t당 {num(sim.freeAlloc(), 2)}t{s.carbon.cut ? `, 해마다 ${pct(s.carbon.cut)} 감소` : ''}</td>
           </tr>
           <tr>
             <td>배출권 가격</td>

@@ -1,5 +1,6 @@
 // 시뮬레이션 본체: 건설 → 공정 실행 → 에너지 수지 → 판매 → 구매 → 일/월 마감
 // 렌더러·UI와 무관한 순수 로직이다. 고정 시간간격(0.1일)으로 step()을 반복 호출한다.
+import { FREIGHT, HAUL, MAINT, SGA, WAGE } from './econ';
 import { DEF, isProcess } from './facilities';
 import { FAMILIES, FAMILY, FLAT, MAT, MATS, RAWS, SCRAP_GRADES, DEPTH, SEMI_SALE } from './materials';
 import * as market from './market';
@@ -19,6 +20,7 @@ import type {
   FlatFamily,
   Mat,
   NewsItem,
+  Order,
   ProductMat,
   RawMat,
   RevKey,
@@ -288,6 +290,13 @@ export class Sim implements Ctx {
     this.s.led.rev[k] += v;
     this.s.cash += v;
   }
+  /** 철강재 판매: 매출을 잡고 출하 운임과 판매관리비를 함께 낸다 */
+  sell(m: string, q: number, price: number) {
+    const v = (q * price) / 10000;
+    this.earn(MAT[m].rev ?? 'semi', v);
+    this.pay('logistics', (q * FREIGHT) / 10000);
+    this.pay('other', v * SGA);
+  }
   spendCapex(v: number) {
     this.s.led.capex += v;
     this.s.cash -= v;
@@ -445,6 +454,7 @@ export class Sim implements Ctx {
     if (!f || !p) return;
     if (p.needUpgrade && !has(f, p.needUpgrade)) return;
     f.params[key] = clamp(Math.round(v / p.step) * p.step, p.min, p.max);
+    this.ahead.clear();
     this.refreshRecipe(f);
   }
   upgradeWhy(f: Facility, uid: string) {
@@ -472,7 +482,7 @@ export class Sim implements Ctx {
     return clamp(1.8 + Math.sqrt(f.capex) / 22, 1.5, 5) * (hot ? 0.65 : 1);
   }
   maintCost(f: Facility) {
-    return f.capex * 0.004;
+    return f.capex * MAINT;
   }
   startMaint(id: number) {
     const f = this.fac(id);
@@ -532,7 +542,7 @@ export class Sim implements Ctx {
     let c = 0;
     for (const m of Object.keys(r.in)) {
       const src = this.nearestSource(m, f);
-      if (src) c += r.in[m] * Math.max(0, src.d) * 0.01;
+      if (src) c += r.in[m] * Math.max(0, src.d) * HAUL;
     }
     return c;
   }
@@ -751,28 +761,20 @@ export class Sim implements Ctx {
         if (q <= 1e-6) return 0;
         pool[src] -= q;
         const raw = `raw_${src}` as Mat;
-        const at = { ...this.attr(raw) };
+        const at = refine(this.attr(raw), k, src, lf ? tLF : 0, rh ? tRH : 0);
         this.take(raw, q);
-        const cS = at.S ?? 0.03;
         if (lf) {
           mLF -= q * lfMin(src);
           tonLF += q;
-          at.S = lfS(cS, tLF);
-          at.N = (at.N ?? 40) + 3;
-          at.q = Math.min(100, (at.q ?? 95) + 2);
           this.e.kwh += (18 + 0.65 * tLF) * q;
           this.pay('other', (0.55 * q) / 10000);
-        } else if (src === 'eaf') at.q = (at.q ?? 95) - 15; // LF 없이 바로 주조한 전기로강
+        }
         if (rh) {
           mRH -= q * rhMin(src);
           tonRH += q;
-          at.C = rhC(tRH);
-          at.H = rhH(at.H ?? 4, tRH);
-          at.N = rhN(at.N ?? 40, tRH);
-          at.q = Math.min(100, (at.q ?? 95) + 1);
           this.e.kwh += 8 * q;
           this.pay('other', (0.75 * q) / 10000);
-        } else at.C = k === 'RB' ? 0.22 : 0.12;
+        }
         const al = (FAMILY[k].alloy / 1000) * q;
         const g = this.take('alloy', al);
         this.cons.alloy = (this.cons.alloy ?? 0) + g;
@@ -782,7 +784,7 @@ export class Sim implements Ctx {
         s.totals.crude += q;
         this.crudeTick += q;
         if (lf) {
-          outS += at.S * q;
+          outS += (at.S ?? 0) * q;
           wS += q;
         }
         return q;
@@ -793,7 +795,8 @@ export class Sim implements Ctx {
         let want = (FL * sh[k]) / Math.max(1e-9, flatSh);
         if (want <= 0) continue;
         const F = FAMILY[k];
-        for (const src of ['bof', 'eaf'] as const) {
+        const srcs = s.plan.auto ? this.cleanSrc(k) : MELT;
+        for (const src of srcs.length ? srcs : MELT) {
           if (want <= 1e-6) break;
           const lf = F.needLF || src === 'eaf';
           let q = Math.min(want, pool[src]);
@@ -857,6 +860,80 @@ export class Sim implements Ctx {
     return '';
   }
 
+  /** 제강로별로, 그 용강을 정련하면 나올 성분과 규격을 넘는 원소 */
+  private meltFor(k: Family) {
+    const mean = (t: 'lf' | 'rh') => {
+      const fs = this.live(t).filter((f) => f.enabled);
+      return fs.length ? fs.reduce((a, f) => a + f.params.time, 0) / fs.length : 0;
+    };
+    return MELT.flatMap((src) => {
+      const a = this.s.attr[`raw_${src}`];
+      const fs = this.live(src).filter((f) => f.enabled);
+      if (!a || !fs.length) return [];
+      const at = refine(a, k, src, FAMILY[k].needLF || src === 'eaf' ? mean('lf') : 0, FAMILY[k].needRH ? mean('rh') : 0);
+      return [{ src, at, bad: orders.specFail(at, k), rate: fs.reduce((x, f) => x + f.rate, 0) }];
+    });
+  }
+  /** 이 강종의 규격을 맞출 수 있는 제강로 */
+  private cleanSrc(k: Family): readonly ('bof' | 'eaf')[] {
+    return this.meltFor(k).flatMap((r) => (r.bad.length ? [] : [r.src]));
+  }
+  /** 지금 조업조건으로 이 강종을 만들면 나올 성분과 규격을 넘는 원소. 용강을 만든 적이 없으면 null */
+  forecast(k: Family): { at: Attr; bad: string[] } | null {
+    if (this.feasible(k)) return null;
+    const rows = this.meltFor(k);
+    if (!rows.length) return null;
+    const best = rows.reduce((a, b) => (b.bad.length < a.bad.length ? b : a));
+    if (k !== 'RB' && k !== 'CQ') return best;
+    // 범용강에는 전로강과 전기로강이 섞여 들어간다
+    const sum = rows.reduce((a, r) => a + r.rate, 0);
+    if (rows.length < 2 || sum < 1) return best;
+    const at: Attr = {};
+    for (const r of rows) for (const e in r.at) at[e] = (at[e] ?? 0) + ((r.at[e] ?? 0) * r.rate) / sum;
+    return { at, bad: orders.specFail(at, k) };
+  }
+  private ahead = new Map<string, { bad: string[]; q: number } | null>();
+  /** 지금 조건으로 이 제품을 만들면 넘는 원소와 품질점수. 정련부터 마지막 압연까지 공정 모델을 차례로 태워 본다 */
+  outlook(m: ProductMat): { bad: string[]; q: number } | null {
+    if (!this.ahead.has(m)) this.ahead.set(m, this.runAhead(m));
+    return this.ahead.get(m)!;
+  }
+  private runAhead(m: ProductMat) {
+    const k = MAT[m].family!;
+    const fc = this.forecast(k);
+    if (!fc) return null;
+    const got: Record<string, Attr> = { [`steel_${k}`]: fc.at };
+    const c: Ctx = {
+      attr: (x) => got[x] ?? this.attr(x),
+      stock: (x) => this.stock(x),
+      tech: (id) => this.tech(id),
+      scrapGrade: this.scrapGrade,
+      hmDrop: (f) => this.hmDrop(f),
+      chargeT: (f) => this.chargeT(f),
+      mix: () => ({ [k]: 1 }),
+      price: (id) => this.price(id),
+    };
+    const form = m.split('_')[0];
+    const route: FacType[] = { rebar: ['ccm_b', 'barmill'], hrc: ['ccm_s', 'hsm'], plate: ['ccm_s', 'plate'], crc: ['ccm_s', 'hsm', 'crm'], gi: ['ccm_s', 'hsm', 'crm', 'cgl'] }[form] as FacType[];
+    for (const t of route) {
+      const fs = this.live(t).filter((f) => f.enabled);
+      if (!fs.length) return null;
+      // 같은 설비가 여럿이면 품질은 섞인 평균으로 본다
+      const rs = fs.map((f) => RECIPE[t]!(f, c).attr);
+      for (const x in rs[0]) got[x] = { ...rs[0][x], q: rs.reduce((a, r) => a + (r[x]?.q ?? 0), 0) / rs.length };
+    }
+    return { bad: fc.bad, q: got[m]?.q ?? 0 };
+  }
+  /** 지금 조건으로는 요구를 못 맞춰 자동계획이 생산을 미루는 주문. 막는 항목(원소 또는 q)과 설명을 준다 */
+  held(o: Order): { el: string; text: string } | null {
+    if (o.status !== 'active' || o.concession || !this.s.plan.auto) return null;
+    const v = this.outlook(o.mat);
+    if (!v) return null;
+    if (v.bad.length) return { el: v.bad[0], text: `지금 용강으로는 ${v.bad.join('·')} 규격을 맞출 수 없습니다` };
+    if (v.q < o.minQ - 0.5) return { el: 'q', text: `지금 조건이면 품질 ${Math.round(v.q)}점으로 요구 ${o.minQ}점에 못 미칩니다` };
+    return null;
+  }
+
   /** 실제로 적용되는 강종별 생산 비중(합 1) */
   planShare(): Record<Family, number> {
     const s = this.s;
@@ -882,14 +959,18 @@ export class Sim implements Ctx {
     }
     const need: Record<Family, number> = { RB: 0, CQ: 0, HS: 0, LP: 0, IF: 0 };
     for (const o of s.orders) {
-      if (o.status !== 'active') continue;
+      if (o.status !== 'active' || this.held(o)) continue;
       const left = Math.max(0, o.qty - o.done) * YIELD_TO_STEEL(o.mat);
       need[o.family] += left / Math.max(3, o.due - s.t - 5);
     }
     for (const k of ['HS', 'LP', 'IF'] as const) {
       const wip = this.stock(`slab_${k}`) + this.stock(`steel_${k}`);
       if (this.feasible(k)) continue;
-      out[k] = clamp((need[k] * 1.15 - wip / 12) / steel, 0, 0.7);
+      // 규격을 맞출 수 있는 제강로의 용강보다 많이 계획하지 않는다
+      const rows = this.meltFor(k);
+      const clean = rows.reduce((a, r) => a + (r.bad.length ? 0 : r.rate), 0);
+      const lim = clean > 0 ? Math.min(0.7, clean / steel) : 0.7;
+      out[k] = clamp((need[k] * 1.15 - wip / 12) / steel, 0, lim);
     }
     let sp = out.HS + out.LP + out.IF;
     const maxFlat = capS / Math.max(1, Math.min(steel, capB + capS));
@@ -1051,10 +1132,15 @@ export class Sim implements Ctx {
     s.totals.co2 += en.co2 * dt;
     if (s.carbon.on) {
       // 직접배출만 배출권 대상으로 보고, 조강 1t당 무상할당을 차감한다
-      const net = Math.max(0, co2dir - cap) * dt - s.carbon.freePerT * this.crudeTick;
+      const net = Math.max(0, co2dir - cap) * dt - this.freeAlloc() * this.crudeTick;
       const v = (net * s.carbon.price) / 10000;
       this.pay('carbon', v > 0 ? v : v * 0.7); // 남는 배출권은 할인된 값에 판다
     }
+  }
+  /** 지금 조강 1t당 받는 무상할당(tCO₂). 시나리오에 따라 해마다 줄어든다 */
+  freeAlloc() {
+    const c = this.s.carbon;
+    return c.freePerT * Math.pow(1 - (c.cut ?? 0), this.s.t / 365);
   }
   private track(f: Facility, v: number, dt: number) {
     const a = 1 - Math.exp(-dt / 2);
@@ -1099,6 +1185,11 @@ export class Sim implements Ctx {
       const sh = this.planShare();
       const mixA = FAMILIES.reduce((a, k) => a + sh[k] * FAMILY[k].alloy, 0) / 1000;
       nom = this.s.facs.reduce((a, f) => a + ((f.type === 'bof' || f.type === 'eaf') && f.connected && (f.state !== 'building' || f.left < 14) ? DEF[f.type].cap * mixA : 0), 0);
+    }
+    // 미분탄은 재고가 없으면 조업에서 빠지므로 설정값으로 계산하고, 취입설비 공사가 끝나기 전에 미리 발주한다
+    if (m === 'pci') {
+      const ready = (f: Facility) => f.upgrades.includes('pci') || (f.upgrading?.id === 'pci' && f.upgrading.left < this.leadDays('pci') + 3);
+      nom = this.s.facs.reduce((a, f) => a + ((f.type === 'bf1' || f.type === 'bf2') && f.connected && f.enabled && ready(f) ? (f.params.pci / 1000) * (this.rec.get(f.id)?.cap ?? 0) : 0), 0);
     }
     return Math.max(this.s.flows[`c:${m}`] ?? 0, nom * 0.55);
   }
@@ -1192,16 +1283,22 @@ export class Sim implements Ctx {
     this.shipLeft = this.shipCap() * dt;
     orders.ship(this, dt);
   }
-  /** 출하능력 한도 안에서 제품을 내보낸다 */
-  haul(m: string, q: number) {
+  /** 출하능력 한도 안에서 제품을 내보낸다. as는 어떤 제품으로 팔았는지(격하 판매면 일반강) */
+  haul(m: string, q: number, as = m) {
     const g = this.take(m, Math.min(q, this.shipLeft));
     this.shipLeft -= g;
     this.s.led.sold += g;
     this.s.totals.sold += g;
-    this.s.totals.mats[m] = (this.s.totals.mats[m] ?? 0) + g;
+    this.s.totals.mats[as] = (this.s.totals.mats[as] ?? 0) + g;
     this.sales[m] = (this.sales[m] ?? 0) + g;
-    this.soldToday[m] = (this.soldToday[m] ?? 0) + g;
+    this.soldToday[as] = (this.soldToday[as] ?? 0) + g;
     return g;
+  }
+  /** 규격을 벗어난 고급강은 같은 모양의 일반강으로 격하해 판다 */
+  sellAs(m: string) {
+    const k = MAT[m].family;
+    if (!k || k === 'RB' || k === 'CQ') return m;
+    return orders.specFail(this.attr(m as Mat), k).length ? `${m.split('_')[0]}_CQ` : m;
   }
   /** 스팟 판매 단가 계수: 품질과 규격 이탈 */
   spotFactor(m: string) {
@@ -1210,22 +1307,30 @@ export class Sim implements Ctx {
     const a = this.attr(m as Mat);
     const q = a.q ?? 85;
     const qf = q >= 85 ? 1 + (q - 85) * 0.0015 : q >= 70 ? 1 - (85 - q) * 0.004 : 0.94 - (70 - q) * 0.006;
-    return Math.max(0.6, qf) * (orders.specFail(a, k).length ? 0.88 : 1);
+    const plain = this.sellAs(m) !== m ? 'CQ' : k;
+    return Math.max(0.6, qf) * (orders.specFail(a, plain).length ? 0.88 : 1);
+  }
+  /** 제품창고가 75%를 넘으면 값을 깎아서라도 재고를 밀어낸다. 1이면 평소, 가득 차면 4 */
+  pushSale() {
+    const cap = this.capOf('product');
+    return cap > 0 ? 1 + Math.max(0, this.used('product') / cap - 0.75) * 12 : 1;
   }
   private spot(dt: number) {
     const s = this.s;
+    const push = this.pushSale();
     for (const m of [...PROD, ...SEMI_SALE]) {
       if (!s.autoSell[m]) continue;
       const have = this.stock(m as Mat);
       if (have < 1) continue;
       const down = this.downstream(m);
       const hold = down ? Math.max(down * 1.2, 300) : 0;
-      const wantRate = DEPTH[m] * 1.6;
+      const as = this.sellAs(m);
+      const wantRate = DEPTH[as] * 1.6 * (MAT[m].group === 'product' ? push : 1);
       const q = Math.min(have - hold, wantRate * dt);
       if (q <= 0) continue;
-      const g = this.haul(m, q);
+      const g = this.haul(m, q, as);
       if (g <= 0) continue;
-      this.earn(MAT[m].rev ?? 'semi', (g * this.price(m) * this.spotFactor(m)) / 10000);
+      this.sell(as, g, Math.min(this.price(as), this.price(m)) * this.spotFactor(m));
     }
   }
   /** 다음 공정이 필요로 하는 양 t/d */
@@ -1252,6 +1357,7 @@ export class Sim implements Ctx {
     this.prod = {};
     this.sales = {};
     this.crudeTick = 0;
+    this.ahead.clear();
 
     this.timers(dt);
     if (this.dirty) this.sync();
@@ -1377,14 +1483,16 @@ export class Sim implements Ctx {
   private fixedCosts(dt: number) {
     const s = this.s;
     let fix = 0;
+    let crew = 0;
     let capex = 0;
     for (const f of s.facs) {
       capex += f.capex;
       if (f.state === 'building') continue;
-      fix += DEF[f.type].fixed;
+      fix += DEF[f.type].fixed * 0.35;
+      crew += DEF[f.type].staff;
     }
-    this.pay('labor', fix * 0.65 * dt);
-    this.pay('other', fix * 0.35 * dt);
+    this.pay('labor', crew * WAGE * dt);
+    this.pay('other', fix * dt);
     const st = s.staff;
     this.pay('labor', (st.mech * 0.03 + st.safety * 0.01 + st.env * 0.01) * dt);
     this.pay('rnd', (st.res * 0.008 + (s.techNow ? RND_FUND[s.techFund].cost : 0) * (st.res / 10)) * dt);
@@ -1556,6 +1664,7 @@ export const BULK_SET = new Set<string>(BULK);
 export const PROD = MATS.filter((m) => m.group === 'product').map((m) => m.id as ProductMat);
 /** 재고시설: 정기수리·돌발고장 대상에서 제외 */
 export const STORAGE = new Set<FacType>(['yard', 'scrapyard', 'warehouse', 'substation']);
+const MELT = ['bof', 'eaf'] as const;
 const CROP = new Set<FacType>(['ccm_b', 'ccm_s', 'barmill', 'hsm', 'plate', 'crm']);
 
 const SOURCE: Record<string, FacType[]> = {
@@ -1597,6 +1706,23 @@ export const RND_FUND = [
 ];
 
 /** 제품 1t을 만드는 데 필요한 용강 t (대표 실수율 누적) */
+/** 2차정련을 거친 뒤의 성분. tLF·tRH는 처리시간(분), 0이면 거치지 않는다 */
+export function refine(raw: Attr, k: Family, src: 'bof' | 'eaf', tLF: number, tRH: number): Attr {
+  const at = { ...raw };
+  if (tLF > 0) {
+    at.S = lfS(at.S ?? 0.03, tLF);
+    at.N = (at.N ?? 40) + 3;
+    at.q = Math.min(100, (at.q ?? 95) + 2);
+  } else if (src === 'eaf') at.q = (at.q ?? 95) - 15; // LF 없이 바로 주조한 전기로강
+  if (tRH > 0) {
+    at.C = rhC(tRH);
+    at.H = rhH(at.H ?? 4, tRH);
+    at.N = rhN(at.N ?? 40, tRH);
+    at.q = Math.min(100, (at.q ?? 95) + 1);
+  } else at.C = k === 'RB' ? 0.22 : 0.12;
+  return at;
+}
+
 export function YIELD_TO_STEEL(m: string) {
   if (m === 'rebar') return 1.065;
   if (m.startsWith('hrc')) return 1.055;

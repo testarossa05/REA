@@ -107,7 +107,7 @@ export interface FacDef {
   size: [number, number];
   cost: number;
   days: number;
-  fixed: number; // 억원/day
+  fixed: number; // 설비 고정비 억원/일(이 가운데 35%가 보험·용역비로 잡힌다)
   staff: number;
   cap: number;
   capUnit: string;
@@ -292,7 +292,7 @@ export interface SimState {
   safeScore: number;
   morale: number;
   en: EnergyState;
-  carbon: { on: boolean; price: number; freePerT: number; debt: number; drift: number };
+  carbon: { on: boolean; price: number; freePerT: number; debt: number; drift: number; cut?: number };
   news: NewsItem[];
   incident: ActiveIncident | null;
   incCool: number;

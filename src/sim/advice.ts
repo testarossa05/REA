@@ -55,13 +55,14 @@ export function limitText(sim: Sim, f: Facility): string {
   return l;
 }
 
-const FIX: Record<string, string> = {
+export const FIX: Record<string, string> = {
   P: '전로 생석회를 늘리고 출강온도를 낮추거나, 용선예비처리를 설치하세요',
   S: 'LF 처리시간을 늘리거나 용선예비처리를 설치하세요',
   Cu: '스크랩 등급을 올리거나 배합비를 낮추고, 전기로라면 DRI·용선을 섞으세요',
   N: '전기로에 DRI·용선을 섞거나 RH 처리시간을 늘리세요',
   C: 'RH 처리시간을 늘리세요(20분 이상)',
   H: 'RH 처리시간을 늘리세요',
+  q: '연주 과열도·속도와 압연 온도를 작업표준에 맞추고, 전자교반·경압하 같은 설비 고도화를 검토하세요',
 };
 
 export function advise(sim: Sim): Advice[] {
@@ -113,6 +114,8 @@ export function advise(sim: Sim): Advice[] {
       break;
     }
   }
+  if (sim.pushSale() > 1.1)
+    put({ sev: 2, team: '영업', text: `제품창고가 ${Math.round((sim.used('product') / sim.capOf('product')) * 100)}% 찼습니다. 재고를 밀어내느라 제값을 못 받습니다`, todo: '강종계획에서 안 팔리는 강종을 줄이거나 창고를 늘리세요', win: 'market', wiki: 'market' });
   for (const f of live) {
     if (f.state === 'broken' && !f.repairTeam)
       put({ sev: 3, team: '정비', fac: f.id, text: `${sim.nameOf(f)}이(가) 고장났는데 정비팀이 없습니다`, todo: '정비센터를 짓고 인력 창에서 정비팀을 채용하세요', win: 'staff' });
@@ -154,6 +157,16 @@ export function advise(sim: Sim): Advice[] {
       put({ sev: 2, team: '제선', fac: f.id, text: `${sim.nameOf(f)} 노황 불안(안정도 ${Math.round(k.stab)}). ${why}`, todo, wiki: 'bf' });
     } else if (k.cokeRate > 430)
       put({ sev: 1, team: '제선', fac: f.id, text: `코크스비가 ${Math.round(k.cokeRate)}kg/t입니다`, todo: sim.tech('t_pci') ? '미분탄 취입설비를 설치하고 열풍온도와 함께 올리세요' : '미분탄 취입(PCI) 기술을 연구하세요', wiki: 'bf' });
+    if (f.upgrades.includes('pci') && f.params.pci > 0 && k.pciRate < f.params.pci * 0.8)
+      put({
+        sev: 2,
+        team: '구매',
+        fac: f.id,
+        text: `미분탄이 모자라 설정한 ${Math.round(f.params.pci)}kg/t 가운데 ${Math.round(k.pciRate)}kg/t만 불고 있습니다`,
+        todo: sim.inTransit('pci') > 0 ? '운송 중입니다. 그때까지 코크스를 더 씁니다' : '구매 창에서 미분탄 자동구매를 켜거나 긴급 발주하세요',
+        win: 'buy',
+        wiki: 'bf',
+      });
     if (f.lining < 25) put({ sev: 2, team: '제선', fac: f.id, text: `${sim.nameOf(f)} 노체수명이 ${Math.round(f.lining)}% 남았습니다`, todo: '슬래브를 미리 쌓아 두고 개수 시기를 잡으세요', wiki: 'bf' });
   }
   for (const f of sim.list('sinter')) {
@@ -191,7 +204,9 @@ export function advise(sim: Sim): Advice[] {
   // 6. 주문
   for (const o of s.orders) {
     if (o.status !== 'active') continue;
-    if (o.block) {
+    const held = sim.held(o);
+    if (held) put({ sev: 2, team: '품질', text: `${o.customer} ${MAT[o.mat].name} 생산을 미루고 있습니다. ${held.text}`, todo: FIX[held.el], win: 'orders', wiki: 'quality' });
+    else if (o.block) {
       const el = o.block.startsWith('규격') ? o.block.replace('규격 초과: ', '').split('·')[0] : '';
       put({ sev: 2, team: '품질', text: `${o.customer} ${MAT[o.mat].name}: ${o.block}`, todo: el ? FIX[el] : '연주·압연 조건을 다듬거나 특채(할인) 출하를 협의하세요', win: 'orders', wiki: 'quality' });
     } else if (o.due - s.t < 7 && o.done < o.qty * 0.8 && o.due > s.t)
@@ -254,7 +269,8 @@ export function bottleneck(sim: Sim): Advice | null {
 export function specTable(sim: Sim) {
   return FAMILIES.map((k) => {
     const src = k === 'RB' ? 'billet' : `slab_${k}`;
-    const a = sim.attr(src as Mat);
-    return { k, info: FAMILY[k], attr: a, has: (sim.s.totals.mats[src] ?? 0) > 0 || sim.stock(src as Mat) > 0 || (sim.s.flows[`p:${src}`] ?? 0) > 5 };
+    const has = sim.stock(src as Mat) > 0 || (sim.s.flows[`p:${src}`] ?? 0) > 5;
+    const fc = has ? null : sim.forecast(k);
+    return { k, info: FAMILY[k], attr: fc?.at ?? sim.attr(src as Mat), has, plan: !!fc };
   });
 }

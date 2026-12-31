@@ -1,6 +1,7 @@
 // 수주: 제안 생성, 규격 판정, 출하, 지체상금
 import { FAMILY, MAT } from './materials';
 import { chance, pick, range, weighted } from './rng';
+import { YIELD_TO_STEEL } from './sim';
 import type { Sim } from './sim';
 import type { Attr, Family, Order, ProductMat } from './types';
 
@@ -64,6 +65,28 @@ export function specFail(a: Attr, k: Family): string[] {
   if (over(a.C, sp.C)) out.push('C');
   if (over(a.H, sp.H)) out.push('H');
   return out;
+}
+
+/** 견적 판정: 규격 여유, 라인능력, 남은 납기로 본 가능성 */
+export function judge(sim: Sim, o: Order): { tone: 'g' | 'y' | 'b'; text: string } {
+  const why = producible(sim, o.mat);
+  if (why) return { tone: 'b', text: `지금은 만들 수 없음: ${why}` };
+  const v = sim.outlook(o.mat);
+  if (v?.bad.length) return { tone: 'b', text: `지금 조업조건으로는 규격 초과: ${v.bad.join('·')}` };
+  if (v && v.q < o.minQ) return { tone: 'b', text: `지금 조건이면 품질 ${Math.round(v.q)}점, 요구 ${o.minQ}점` };
+  const have = sim.stock(o.mat);
+  const line = sim.live(routeOf(o.mat)).reduce((x, f) => x + (sim.rec.get(f.id)?.cap ?? 0), 0);
+  const steel = sim.live('bof', 'eaf').reduce((x, f) => x + f.rate, 0);
+  // 같은 강종의 기존 계약 물량까지 합쳐 하루에 얼마나 만들어야 하는지 본다
+  const other = sim.s.orders.filter((k) => k.status === 'active' && k.id !== o.id && k.family === o.family).reduce((x, k) => x + Math.max(0, k.qty - k.done), 0);
+  const days = Math.max(1, o.due - sim.s.t - 6);
+  const need = Math.max(0, o.qty + other - have) / days;
+  const cap = Math.min(line, (steel || line) / YIELD_TO_STEEL(o.mat));
+  const n = (v: number) => Math.round(v).toLocaleString();
+  const load = `능력의 ${Math.round((cap ? need / cap : 0) * 100)}%`;
+  if (need > cap) return { tone: 'b', text: `납기 불가: 하루 ${n(need)}t이 필요한데 능력은 ${n(cap)}t` };
+  if (need > cap * 0.6) return { tone: 'y', text: `빠듯함: 하루 ${n(need)}t 필요 (${load})` };
+  return { tone: 'g', text: `가능: 하루 ${n(need)}t 필요 (${load})${v ? `, 예상 품질 ${n(v.q)}점` : ''}` };
 }
 
 export function daily(sim: Sim) {
@@ -172,7 +195,7 @@ export function ship(sim: Sim, dt: number) {
     const q = sim.haul(o.mat, Math.min(have, o.qty - o.done));
     if (q <= 0) continue;
     const price = o.price * (o.block ? 0.9 : 1);
-    sim.earn(MAT[o.mat].rev!, (q * price) / 10000);
+    sim.sell(o.mat, q, price);
     o.done += q;
     if (o.block) s.trust = Math.max(0, s.trust - (4 * q) / o.qty);
     if (o.done >= o.qty - 0.5) {

@@ -105,7 +105,7 @@ function Spec() {
   const rows = specTable(sim);
   return (
     <>
-      <p class="sub">주편(슬래브·빌릿) 재고의 평균 성분입니다. 상한을 넘은 칸은 붉게 표시합니다. 넘은 상태로는 계약 물량을 출하할 수 없습니다.</p>
+      <p class="sub">주편(슬래브·빌릿)의 평균 성분입니다. 지금 만들지 않는 강종은 현재 조업조건으로 만들었을 때의 예상 성분을 보여 줍니다. 상한을 넘으면 붉게 표시하며, 그 상태로는 계약 물량을 출하할 수 없습니다.</p>
       <table class="t" style={{ marginTop: '.5rem' }}>
         <thead>
           <tr>
@@ -123,15 +123,16 @@ function Spec() {
             <tr key={r.k}>
               <td>
                 <i class="dot" style={{ background: r.info.color }} /> <b>{r.info.name}</b>
-                {!r.has && <div class="sub">생산한 적 없음</div>}
+                {!r.has && <div class="sub">{r.plan ? '예상 성분' : sim.feasible(r.k) || '용강 없음'}</div>}
               </td>
               {EL.map((e) => {
                 const lim = r.info.spec[e.k];
                 const v = r.attr[e.k];
-                const bad = r.has && lim !== undefined && v !== undefined && v > lim * 1.0001;
+                const show = r.has || r.plan;
+                const bad = show && lim !== undefined && v !== undefined && v > lim * 1.0001;
                 return (
                   <td key={e.k} class="r n">
-                    <div class={bad ? 'bad' : ''}>{r.has && v !== undefined ? <b>{num(v, e.d)}</b> : '-'}</div>
+                    <div class={bad ? 'bad' : ''}>{show && v !== undefined ? <b>{num(v, e.d)}</b> : '-'}</div>
                     <div class="sub">{lim !== undefined ? `≤ ${num(lim, e.d > 3 ? 3 : e.d)}` : ''}</div>
                   </td>
                 );

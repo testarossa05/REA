@@ -5,6 +5,7 @@ import type { IncidentDef, IncidentOption } from '../content/incidents';
 import { stepsOf } from '../content/tutorial';
 import { GameScene } from '../render/scene';
 import type { Tod } from '../render/scene';
+import { HAUL } from '../sim/econ';
 import { DEF, footprint } from '../sim/facilities';
 import { loadFrom, pack, readPref, saveTo, unpack, writePref } from '../sim/save';
 import type { Slot } from '../sim/save';
@@ -81,7 +82,7 @@ export const DAY_SEC = 1.5; // 1배속에서 하루가 지나는 시간(초)
 /** 창 크기(rem)와 기본 위치 */
 export const WINDEF: Record<string, { w: number; at: 'l' | 'r' | 'c'; tab?: string }> = {
   build: { w: 51, at: 'l', tab: 'raw' },
-  fac: { w: 37, at: 'r', tab: 'main' },
+  fac: { w: 42, at: 'r', tab: 'main' },
   flow: { w: 77, at: 'c' },
   orders: { w: 54, at: 'c', tab: 'offer' },
   market: { w: 56, at: 'c', tab: 'steel' },
@@ -186,10 +187,12 @@ class Game {
   newGame(id: string) {
     const sim = scenarioOf(id).make();
     this.play(sim);
-    const start: Record<string, [number, number, number]> = { tour: [32, 30, 15], green: [32, 30, 15], integrated: [38, 32, 17], mini: [16, 34, 14], sandbox: [32, 32, 18] };
+    const start: Record<string, [number, number, number]> = { tour: [32, 30, 15], green: [32, 30, 15], integrated: [38, 32, 17], mini: [20, 28, 14], sandbox: [32, 32, 18] };
     this.scene.focus(...(start[id] ?? [32, 32, 16]), true);
-    this.open('goals');
-    if (sim.s.tut < 0) this.open('build');
+    if (id === 'integrated' || id === 'sandbox') this.open('build');
+    else this.open('goals');
+    this.tutMin = false;
+    this.tutStep?.enter?.(this);
     sim.news('info', `${scenarioOf(id).name}을 시작합니다`);
   }
   play(sim: Sim) {
@@ -304,8 +307,10 @@ class Game {
     const ww = Math.min(d.w * rem, this.w - 16);
     const saved = this.prefs.pos[id];
     const n = this.wins.length % 5;
-    let x = d.at === 'l' ? 14 : d.at === 'r' ? this.w - ww - 14 : (this.w - ww) / 2 + n * 14;
-    let y = 84 + (d.at === 'c' ? n * 16 : 0);
+    // 안내 상자가 왼쪽 아래에 있는 동안은 창을 오른쪽에 붙여 지도와 안내를 가리지 않게 한다
+    const at = this.tutStep && ww < this.w * 0.62 ? 'r' : d.at;
+    let x = at === 'l' ? 14 : at === 'r' ? this.w - ww - 14 : (this.w - ww) / 2 + n * 14;
+    let y = 84 + (at === 'c' ? n * 16 : 0);
     if (saved) [x, y] = saved;
     this.wins = [...this.wins, { id, x, y, tab: o.tab ?? d.tab ?? '', arg: o.arg ?? '', n: this.seq++ }];
     this.clampWins();
@@ -554,14 +559,19 @@ class Game {
     if (!s) return;
     const n = stepsOf(s.scenario).length;
     s.tut = skip || s.tut + 1 >= n ? -1 : s.tut + 1;
+    this.tutMin = false;
     if (s.tut >= 0) {
       this.tutStep?.enter?.(this);
       audio.play('order');
     }
     this.emit();
   }
+  /** 안내 상자 접기 */
+  tutMin = false;
   private tutorial() {
     const st = this.tutStep;
+    // 견학·건설 안내 중에는 돌발상황이 끼어들지 않게 미룬다
+    if (st?.calm && this.sim) this.sim.s.incCool = Math.max(this.sim.s.incCool, 15);
     if (st?.done && !this.modal && st.done(this)) this.tutNext();
   }
 
@@ -707,7 +717,7 @@ class Game {
       const n = near(['bof']);
       if (n >= 0) hot(n);
       const y = near(['sinter', 'coke']);
-      if (y >= 0) out.push(`소결·코크스까지 ${y}칸 (운반비 ${num(y * 100)}원/t)`);
+      if (y >= 0) out.push(`소결·코크스까지 ${y}칸 (운반비 ${num(y * HAUL * 10000)}원/t)`);
     }
     if (t === 'hsm' || t === 'plate' || t === 'barmill') {
       const n = near([t === 'barmill' ? 'ccm_b' : 'ccm_s']);
@@ -715,13 +725,13 @@ class Game {
     }
     if (t === 'ccm_s' || t === 'ccm_b') {
       const n = near(['bof', 'eaf']);
-      if (n >= 0) out.push(`제강공장까지 ${n}칸 (운반비 ${num(n * 100)}원/t)`);
+      if (n >= 0) out.push(`제강공장까지 ${n}칸 (운반비 ${num(n * HAUL * 10000)}원/t)`);
       const h = near(t === 'ccm_b' ? ['barmill'] : ['hsm', 'plate']);
       if (h >= 0) out.push(`압연까지 ${h}칸: 직송하면 약 ${num(Math.max(250, 720 - 14 * h))}℃로 장입`);
     }
     if (t === 'sinter' || t === 'coke') {
       const n = near(['yard']);
-      if (n >= 0) out.push(`원료야드까지 ${n}칸 (운반비 ${num(n * 100)}원/t)`);
+      if (n >= 0) out.push(`원료야드까지 ${n}칸 (운반비 ${num(n * HAUL * 10000)}원/t)`);
     }
     if (t === 'lf' || t === 'rh') {
       const n = near(['bof', 'eaf']);

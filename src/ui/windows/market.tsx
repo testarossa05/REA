@@ -1,7 +1,7 @@
 // 시장 창: 가격 추이, 스프레드, 스팟 판매 설정
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
-import { HIST_STEP, priceName, unitOf } from '../../sim/market';
+import { HIST_STEP, SCRAP_POOL, priceName, unitOf } from '../../sim/market';
 import { DEPTH, PRODUCTS, SEMI_SALE } from '../../sim/materials';
 import type { Sim } from '../../sim/sim';
 import { dateOf } from '../../sim/state';
@@ -80,6 +80,11 @@ export function MarketWin({ w }: { w: Win }) {
                       {glut > 0.02 && (
                         <span class="chip y" style={{ marginLeft: '.4rem' }} data-tip={`스팟 시장의 하루 소화능력은 약 ${num(DEPTH[id])}t입니다. 이보다 많이 팔아 내 판매가격이 ${pct(glut)} 밀렸습니다.`}>
                           공급과잉 −{pct(glut)}
+                        </span>
+                      )}
+                      {glut < -0.01 && (
+                        <span class="chip y" style={{ marginLeft: '.4rem' }} data-tip={`하루 약 ${num(SCRAP_POOL)}t을 넘게 쓰면 국내 물량이 달려 값이 오릅니다. 지금 내 수요 때문에 ${pct(-glut)} 비싸졌습니다.`}>
+                          내 수요로 +{pct(-glut)}
                         </span>
                       )}
                     </td>

@@ -10,12 +10,18 @@ import type { Win } from '../../game/game';
 import { Diagram } from '../diagram/diagram';
 import { Btn, Window } from '../kit';
 
-/** 굵게(**), 링크([[id|글자]])만 해석한다 */
+/** 굵게(**), 링크([[id|글자]], [[https://…|글자]])만 해석한다 */
 function inline(t: string): ComponentChildren[] {
   return t.split(/(\*\*.+?\*\*|\[\[.+?\]\])/g).map((p, i) => {
     if (p.startsWith('**')) return <b key={i}>{p.slice(2, -2)}</b>;
     if (p.startsWith('[[')) {
       const [id, name] = p.slice(2, -2).split('|');
+      if (id.startsWith('https://'))
+        return (
+          <a key={i} class="link" href={id} target="_blank" rel="noopener noreferrer">
+            {name ?? id}
+          </a>
+        );
       return (
         <button key={i} type="button" class="link" onClick={() => game.openWiki(id)}>
           {name ?? WIKI_BY[id]?.title ?? id}

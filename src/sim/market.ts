@@ -53,6 +53,9 @@ const SHOCKS: Shock[] = [
   { text: '합금철 주요 생산국의 수출 제한', ids: ['alloy'], v: [1.15, 1.35], days: [60, 120] },
 ];
 
+/** 값을 흔들지 않고 살 수 있는 스크랩 t/일 */
+export const SCRAP_POOL = 6000;
+
 const STEP = 3; // 가격 기록 간격(일)
 export const HIST_STEP = STEP;
 export const HIST_MAX = 244;
@@ -82,6 +85,12 @@ export function daily(sim: Sim) {
       const target = Math.min(0.35, Math.max(0, (r - 0.7) * 0.25));
       M.glut[id] = (M.glut[id] ?? 0) + (target - (M.glut[id] ?? 0)) * 0.07;
       p *= 1 - M.glut[id];
+    }
+    if (id === 'scrap') {
+      // 스크랩은 나라 안에서 나오는 양이 정해져 있어, 많이 사들이면 값이 오른다
+      const target = -Math.min(0.2, Math.max(0, (s.flows['c:scrap'] ?? 0) / SCRAP_POOL - 0.8) * 0.12);
+      M.glut.scrap = (M.glut.scrap ?? 0) + (target - (M.glut.scrap ?? 0)) * 0.04;
+      p *= 1 - M.glut.scrap;
     }
     M.price[id] = p;
   }

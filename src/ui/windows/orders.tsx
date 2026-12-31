@@ -1,41 +1,16 @@
 // 수주 창: 견적 검토, 계약 관리, 납기와 지체상금
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
+import { FIX } from '../../sim/advice';
 import { FAMILY, MAT } from '../../sim/materials';
-import { accept, decline, producible, routeOf, specFail } from '../../sim/orders';
+import { accept, decline, judge } from '../../sim/orders';
 import type { Sim } from '../../sim/sim';
-import { YIELD_TO_STEEL } from '../../sim/sim';
 import { dateStr } from '../../sim/state';
 import type { Mat, Order } from '../../sim/types';
 import { num, pct, signed, won } from '../format';
 import { Btn, Check, Meter, WikiLink, Window } from '../kit';
 
 const value = (o: Order) => (o.qty * o.price) / 10000;
-
-/** 규격 여유와 라인능력으로 본 납기 가능성 */
-function judge(sim: Sim, o: Order) {
-  const why = producible(sim, o.mat);
-  if (why) return { tone: 'b', text: `지금은 만들 수 없음: ${why}` };
-  const a = sim.attr(o.mat);
-  const have = sim.stock(o.mat);
-  const made = (sim.s.totals.mats[o.mat] ?? 0) > 0 || have > 1 || (sim.s.flows[`p:${o.mat}`] ?? 0) > 5;
-  const line = sim.live(routeOf(o.mat)).reduce((x, f) => x + (sim.rec.get(f.id)?.cap ?? 0), 0);
-  const steel = sim.live('bof', 'eaf').reduce((x, f) => x + f.rate, 0);
-  // 같은 강종의 기존 계약 물량까지 합쳐 하루에 얼마나 만들어야 하는지 본다
-  const other = sim.s.orders.filter((k) => k.status === 'active' && k.id !== o.id && k.family === o.family).reduce((x, k) => x + Math.max(0, k.qty - k.done), 0);
-  const days = Math.max(1, o.due - sim.s.t - 6);
-  const need = Math.max(0, o.qty + other - have) / days;
-  const cap = Math.min(line, (steel || line) / YIELD_TO_STEEL(o.mat));
-  if (made) {
-    const bad = specFail(a, o.family);
-    if (bad.length) return { tone: 'b', text: `현재 생산품이 규격 초과: ${bad.join('·')}` };
-    if ((a.q ?? 80) < o.minQ) return { tone: 'y', text: `현재 품질 ${num(a.q ?? 0)}점, 요구 ${o.minQ}점` };
-  }
-  if (need > cap) return { tone: 'b', text: `납기 불가: 하루 ${num(need)}t이 필요한데 능력은 ${num(cap)}t` };
-  if (need > cap * 0.6) return { tone: 'y', text: `빠듯함: 하루 ${num(need)}t 필요 (능력의 ${pct(need / cap)})` };
-  if (!made) return { tone: 'y', text: '아직 만들어 본 적 없는 제품. 규격 충족 여부는 생산해 봐야 앎' };
-  return { tone: 'g', text: `가능: 하루 ${num(need)}t 필요 (능력의 ${pct(cap ? need / cap : 0)})` };
-}
 
 function Head({ o, sim }: { o: Order; sim: Sim }) {
   const spot = sim.price(o.mat);
@@ -121,6 +96,7 @@ export function OrdersWin({ w }: { w: Win }) {
         {w.tab === 'act' &&
           act.map((o) => {
             const late = s.t > o.due;
+            const held = sim.held(o);
             const speed = s.flows[`p:${o.mat}`] ?? 0;
             const left = o.qty - o.done;
             const eta = speed > 5 ? left / speed : Infinity;
@@ -150,10 +126,16 @@ export function OrdersWin({ w }: { w: Win }) {
                     <span data-tip="규격이나 품질이 모자란 제품을 10% 깎아 출하합니다. 납기는 지키지만 고객 신뢰가 떨어집니다.">특채 출하 (10% 할인)</span>
                   </Check>
                 </div>
-                {o.block && (
+                {held ? (
                   <p class="bad">
-                    <b>출하 보류</b> {o.block}
+                    <b>생산 보류</b> {held.text}. {FIX[held.el]}.
                   </p>
+                ) : (
+                  o.block && (
+                    <p class="bad">
+                      <b>출하 보류</b> {o.block}
+                    </p>
+                  )
                 )}
               </div>
             );

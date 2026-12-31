@@ -251,9 +251,21 @@ function Tut() {
         <span>{st.title}</span>
         <span class="n">
           {s.tut + 1} / {all.length}
+          <button
+            type="button"
+            data-id="tut-fold"
+            aria-expanded={!game.tutMin}
+            onClick={() => {
+              game.tutMin = !game.tutMin;
+              game.emit();
+            }}
+          >
+            {game.tutMin ? '펼치기' : '접기'}
+          </button>
         </span>
       </div>
-      <div class="pane">
+      {game.tutMin && st.todo && <div class="todo fold">{st.todo}</div>}
+      <div class="pane" hidden={game.tutMin}>
         {st.text.split('\n').map((t, i) => (
           <p key={i} style={{ marginTop: i ? '.4rem' : 0 }}>
             {t}

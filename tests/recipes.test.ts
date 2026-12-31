@@ -21,7 +21,7 @@ function fac(type: FacType, params: Record<string, number> = {}, upgrades: strin
 function ctx(over: Partial<{ attr: Record<string, Attr>; tech: string[]; grade: number; mix: Partial<Record<Family, number>>; charge: number; drop: number; stock: Record<string, number> }> = {}): Ctx {
   return {
     attr: (m) => over.attr?.[m] ?? DEFAULT_ATTR[m] ?? {},
-    stock: (m) => over.stock?.[m] ?? 0,
+    stock: (m) => over.stock?.[m] ?? (m === 'pci' ? 50000 : 0),
     tech: (id) => (over.tech ?? []).includes(id),
     scrapGrade: over.grade ?? 0,
     hmDrop: () => over.drop ?? 10,

@@ -1,44 +1,14 @@
 // 건설 창: 공정 순서대로 나눈 설비 목록
+import { WIKI_OF } from '../../content/links';
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
+import { dayFixed } from '../../sim/econ';
 import { CATEGORIES, DEF, DEFS } from '../../sim/facilities';
 import { TECH } from '../../sim/techs';
 import type { FacType } from '../../sim/types';
 import { num, won } from '../format';
 import { Icon } from '../icons';
 import { Btn, Check, WikiLink, Window } from '../kit';
-
-export const WIKI_OF: Partial<Record<FacType, string>> = {
-  port: 'flow',
-  yard: 'flow',
-  scrapyard: 'eaf',
-  warehouse: 'flow',
-  sinter: 'sinter',
-  coke: 'coke',
-  bf1: 'bf',
-  bf2: 'bf',
-  dri: 'dri',
-  bof: 'bof',
-  eaf: 'eaf',
-  lf: 'lf',
-  rh: 'rh',
-  ccm_b: 'ccm',
-  ccm_s: 'ccm',
-  barmill: 'barmill',
-  hsm: 'hsm',
-  plate: 'plate',
-  crm: 'crm',
-  cgl: 'cgl',
-  substation: 'energy',
-  asu: 'energy',
-  power: 'energy',
-  electrolyser: 'h2',
-  ccus: 'co2',
-  rnd: 'digital',
-  maint: 'maint',
-  safety: 'safety',
-  office: 'contract',
-};
 
 export function BuildWin({ w }: { w: Win }) {
   const sim = game.sim!;
@@ -90,7 +60,7 @@ export function BuildWin({ w }: { w: Win }) {
           <p>{d.desc}</p>
           {d.cat !== 'scenery' && (
             <p class="sub">
-              {d.cap ? `능력 ${num(d.cap)} ${d.capUnit} · ` : ''}크기 {d.size[0]}×{d.size[1]}칸 · 공사 {d.days}일 · 고정비 {num(d.fixed * 30, 1)}억원/월 · 인원 {d.staff}명
+              {d.cap ? `능력 ${num(d.cap)} ${d.capUnit} · ` : ''}크기 {d.size[0]}×{d.size[1]}칸 · 공사 {d.days}일 · 고정비 {num(dayFixed(d) * 30, 1)}억원/월 · 인원 {d.staff}명
             </p>
           )}
           {game.tool.kind === 'build' && (

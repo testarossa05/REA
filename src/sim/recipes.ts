@@ -121,7 +121,7 @@ export function coke(f: Facility, c: Ctx): Recipe {
   r.in = { coal: 1.32 };
   r.out = { coke: 1 };
   r.kwh = 35 + (cdq ? 15 : 0) + (has(f, 'bag') ? 3 : 0);
-  r.gen = cdq ? 150 : 0;
+  r.gen = cdq ? 140 : 0;
   r.low = 3.3;
   r.cog = 7.6; // ≈ 425 Nm³/t × 17.9 MJ/Nm³
   r.co2 = 0.53;
@@ -139,7 +139,9 @@ export function bf(f: Facility, c: Ctx): Recipe {
   const r = blank();
   const V = BF_VOL[f.type] ?? 2500;
   const { blast, temp, o2, pellet } = f.params;
-  const pci = has(f, 'pci') ? f.params.pci : 0;
+  // 미분탄은 하루치 재고가 안 되면 있는 만큼만 분다. 재고가 없으면 전량 코크스 조업으로 돌아간다
+  const want = has(f, 'pci') ? f.params.pci : 0;
+  const pci = want > 0 ? want * Math.min(1, c.stock('pci') / ((want / 1000) * V * 2.28)) : 0;
   const SQ = c.attr('sinter').q ?? 85;
   const CSR = c.attr('coke').q ?? 65;
   const bell = has(f, 'bell');

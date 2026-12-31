@@ -167,7 +167,7 @@ export class GameScene {
 
   attach(sim: Sim) {
     this.sim = sim;
-    for (const v of this.views.values()) this.world.remove(v.group);
+    for (const v of this.views.values()) this.drop(v);
     this.views.clear();
     this.roadVer = -1;
     this.routeAt = 0;
@@ -362,7 +362,7 @@ export class GameScene {
       let v = this.views.get(f.id);
       if (!v || v.key !== key || v.f !== f) {
         const was = v;
-        if (v) this.world.remove(v.group);
+        if (v) this.drop(v);
         v = this.build(f, key);
         // 준공 순간 살짝 튀어 오른다
         if (was && was.site && !v.site) {
@@ -387,7 +387,7 @@ export class GameScene {
     for (const [id, v] of this.views)
       if (!seen.has(id)) {
         this.burst(v);
-        this.world.remove(v.group);
+        this.drop(v);
         this.views.delete(id);
         if (this.selected === id) this.selected = null;
         if (this.hovered === id) this.hovered = null;
@@ -404,6 +404,13 @@ export class GameScene {
       for (const v of this.views.values()) if (v.hot || DEF[v.f.type].cat !== 'iron') l.push(...v.lamps);
       this.glows.set(l);
     }
+  }
+  /** 모델과 그 위에 띄운 상태 표시를 함께 치운다 */
+  private drop(v: FacView) {
+    this.world.remove(v.group);
+    if (v.icon) this.world.remove(v.icon);
+    v.icon = null;
+    for (const p of v.piles) p.mesh?.geometry.dispose();
   }
   private burst(v: FacView) {
     const [w, d] = footprint(v.f.type, v.f.rot);

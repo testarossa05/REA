@@ -1,5 +1,6 @@
 // 설비 창: 개요, 조업, 단면도, 정비, 업그레이드
 import { useState } from 'preact/hooks';
+import { WIKI_OF } from '../../content/links';
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
 import { limitText } from '../../sim/advice';
@@ -15,7 +16,6 @@ import { DIAGRAMS, Diagram, diagramOf } from '../diagram/diagram';
 import { num, pct, won } from '../format';
 import { Btn, Meter, Sec, Slider, WikiLink, Window, tone } from '../kit';
 import { Spark } from '../charts';
-import { WIKI_OF } from './build';
 
 /** 상태 점 색 */
 export function lamp(f: Facility): string {
