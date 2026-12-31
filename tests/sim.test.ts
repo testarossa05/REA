@@ -138,6 +138,18 @@ describe('시나리오', () => {
     expect(sick(sim)).toEqual([]);
   });
 
+  it('이미 돌아가는 제철소는 첫날부터 원단위가 정상 범위로 보인다', () => {
+    for (const id of ['tour', 'green']) {
+      const sim = quiet(id);
+      for (let d = 0; d <= 20; d++) {
+        const f = sim.s.flows;
+        expect(f['e:co2'] / f.crude).toBeGreaterThan(1.7);
+        expect(f['e:co2'] / f.crude).toBeLessThan(2.4);
+        expect((f['c:ore'] + (f['c:pellet'] ?? 0)) / f.crude).toBeLessThan(2.1);
+        for (let k = 0; k < 10; k++) sim.step();
+      }
+    }
+  });
   it('탄소중립 전환은 조건이 깨지면 달성 표시도 풀린다', () => {
     const sim = scenarioOf('green').make();
     sim.s.goalsDone = ['g1'];

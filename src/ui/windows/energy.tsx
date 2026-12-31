@@ -151,9 +151,9 @@ function Carbon({ sim }: { sim: Sim }) {
   const s = sim.s;
   const e = s.en;
   const crude = s.flows.crude ?? 0;
-  const now = crude > 100 ? e.co2 / crude : 0;
+  const now = crude > 100 ? (s.flows['e:co2'] ?? 0) / crude : 0;
   const direct = Math.max(0, e.co2 - e.co2s2);
-  const net = crude > 100 ? direct / crude - sim.freeAlloc() : 0;
+  const net = now > 0 ? (now * direct) / Math.max(1, e.co2) - sim.freeAlloc() : 0;
   const ms = s.months.slice(-36);
   const base = s.startYear * 12;
   // worldsteel 2024년 실적(CO2, 조강 1t당)

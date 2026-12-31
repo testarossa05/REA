@@ -205,15 +205,15 @@ function Summary({ sim }: { sim: Sim }) {
   const fl = sim.s.flows;
   const crude = fl.crude ?? 0;
   const per = (m: string) => (crude > 50 ? ((fl[`c:${m}`] ?? 0) / crude) * 1000 : 0);
-  const en = sim.s.en;
+  const each = (k: 'co2' | 'kwh' | 'o2') => (crude > 50 ? (fl[`e:${k}`] ?? 0) / crude : 0);
   const rows = [
     ['철광석·펠릿', per('ore') + per('pellet') + per('drpellet'), 'kg'],
     ['석탄(원료탄·PCI)', per('coal') + per('pci'), 'kg'],
     ['철스크랩', per('scrap'), 'kg'],
     ['부원료', per('flux'), 'kg'],
-    ['전력', crude > 50 ? (en.demand * 24000) / crude : 0, 'kWh'],
-    ['산소', crude > 50 ? (en.o2 * 1000) / crude : 0, 'Nm³'],
-    ['CO₂ 배출', crude > 50 ? (en.co2 / crude) * 1000 : 0, 'kg'],
+    ['전력', each('kwh'), 'kWh'],
+    ['산소', each('o2'), 'Nm³'],
+    ['CO₂ 배출', each('co2') * 1000, 'kg'],
   ] as const;
   return (
     <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTop: '1px solid var(--line)', paddingTop: '.5rem' }}>

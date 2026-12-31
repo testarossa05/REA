@@ -133,6 +133,20 @@ function begin(sim: Sim) {
   sim.fx.length = 0;
 }
 
+/** 이미 돌아가던 제철소: 같은 공장을 30일 미리 돌려 본 평균 물량을 갖고 시작한다. 없으면 첫 2주 동안 생산량이 실제보다 낮게 보인다 */
+function running(build: () => Sim): Sim {
+  const pre = build();
+  pre.s.flags.incidents = 0;
+  const sum: Record<string, number> = {};
+  for (let i = 0; i < 300; i++) {
+    pre.step();
+    if (i >= 100) for (const k in pre.s.flows) sum[k] = (sum[k] ?? 0) + pre.s.flows[k] / 200;
+  }
+  const sim = build();
+  sim.s.flows = sum;
+  return sim;
+}
+
 export const SCENARIOS: ScenarioDef[] = [
   {
     id: 'mini',
@@ -170,7 +184,7 @@ export const SCENARIOS: ScenarioDef[] = [
       { id: 'g3', text: '고급강(고강도·API·IF) 누적 판매', cur: (m) => premiumSold(m) / 10000, target: 60, unit: '만t', d: 1 },
       { id: 'g4', text: '회사 평점', cur: (m) => m.s.rating.total, target: 760, unit: '점' },
     ],
-    make: () => {
+    make: () => running(() => {
       const sim = new Sim(newState({ scenario: 'tour', cash: 2200, loan: 3000, credit: 9000, tech: ['t_ggbs'] }));
       buildIntegrated(sim);
       sim.s.incCool = 45;
@@ -179,7 +193,7 @@ export const SCENARIOS: ScenarioDef[] = [
       for (let i = 0; i < 2; i++) offer(sim, i ? 'hrc_CQ' : 'hrc_HS');
       sim.fx.length = 0;
       return sim;
-    },
+    }),
   },
   {
     id: 'integrated',
@@ -216,7 +230,7 @@ export const SCENARIOS: ScenarioDef[] = [
       { id: 'g2', text: '최근 1년 조강생산', cur: (m) => lastYear(m).crude / 10000, target: 200, unit: '만t', d: 0 },
       { id: 'g3', text: '최근 1년 영업이익', cur: yearOp, target: 1500, unit: '억원' },
     ],
-    make: () => {
+    make: () => running(() => {
       const sim = new Sim(
         newState({
           scenario: 'green',
@@ -242,7 +256,7 @@ export const SCENARIOS: ScenarioDef[] = [
       sim.s.incCool = 45;
       begin(sim);
       return sim;
-    },
+    }),
   },
   {
     id: 'sandbox',

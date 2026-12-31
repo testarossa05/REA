@@ -1395,6 +1395,10 @@ export class Sim implements Ctx {
       this.flow(`s:${m.id}`, (this.sales[m.id] ?? 0) / dt, dt);
     }
     this.flow('crude', this.crudeTick / dt, dt);
+    // 원단위의 분자와 분모를 같은 기간으로 평균한다
+    this.flow('e:co2', s.en.co2, dt);
+    this.flow('e:kwh', s.en.demand * 24000, dt);
+    this.flow('e:o2', s.en.o2 * 1000, dt);
 
     s.t = Math.round((s.t + dt) * 1000) / 1000;
     if (Math.floor(s.t + 1e-6) !== day0) {
