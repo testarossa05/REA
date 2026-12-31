@@ -16,15 +16,13 @@
     "start": "vite build && electron .",
     "dist:win": "vite build && electron-builder --win --x64 --publish never"
   },
-  "dependencies": {
-    "preact": "^11.3.0",
-    "three": "^0.188.0"
-  },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
     "@types/three": "^0.188.0",
     "electron": "^45.8.3",
     "electron-builder": "^26.18.0",
+    "preact": "^11.3.0",
+    "three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4",

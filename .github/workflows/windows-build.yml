@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  checks: write
 
 concurrency:
   group: win-${{ github.ref }}
@@ -28,16 +29,28 @@ jobs:
       - run: npm run build:single
       - run: npm run dist:win
 
-      # 실제 Windows에서 exe를 띄워 화면과 상태를 남긴다
+      # 실제 Windows에서 두 실행파일을 띄워 클릭·조업·저장까지 점검한다(electron/smoke.cjs)
       - name: Smoke test
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force test-output | Out-Null
-          $out = Join-Path $PWD 'test-output'
-          $p = Start-Process -FilePath 'release/win-unpacked/SteelTycoon.exe' -ArgumentList "--smoke-test=$out" -PassThru
-          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'smoke test timeout' }
-          Get-Content test-output/smoke.json
-          if ($p.ExitCode -ne 0) { throw "smoke test exit code $($p.ExitCode)" }
+          $exe = [ordered]@{
+            unpacked = 'release/win-unpacked/SteelTycoon.exe'
+            portable = (Get-ChildItem release/*-portable.exe | Select-Object -First 1).FullName
+          }
+          $bad = @()
+          foreach ($k in $exe.Keys) {
+            $out = Join-Path $PWD "test-output/$k"
+            New-Item -ItemType Directory -Force $out | Out-Null
+            $p = Start-Process -FilePath $exe[$k] -ArgumentList "--smoke-test=$out" -PassThru
+            $null = $p.Handle
+            if (-not $p.WaitForExit(240000)) { $p.Kill(); $bad += "$k timeout" }
+            elseif ($p.ExitCode -ne 0) { $bad += "$k exit $($p.ExitCode)" }
+            Remove-Item -Recurse -Force (Join-Path $out 'profile') -ErrorAction SilentlyContinue
+            $json = if (Test-Path "$out/smoke.json") { Get-Content -Raw "$out/smoke.json" } else { '(no smoke.json)' }
+            Write-Output "== $k"; Write-Output $json
+            Add-Content $env:GITHUB_STEP_SUMMARY "### $k`n``````json`n$json`n``````"
+          }
+          if ($bad) { throw ($bad -join ', ') }
 
       - name: Collect
         if: always()
@@ -60,3 +73,37 @@ jobs:
           path: upload/
           compression-level: 0
           if-no-files-found: ignore
+
+      # 임시 보고: 결과와 축소 화면을 확인용으로 남긴다
+      - name: Report
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+          function Post($name, $summary, $text) {
+            $body = @{ name = $name; head_sha = $env:GITHUB_SHA; status = 'completed'; conclusion = 'neutral'; output = @{ title = $name; summary = $summary; text = $text } } | ConvertTo-Json -Depth 5
+            Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/check-runs" -Headers @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' } -ContentType 'application/json; charset=utf-8' -Body $body | Out-Null
+          }
+          Get-ChildItem release/*.exe, release/*.zip | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_).Hash)" } | Out-String | Set-Variable files
+          foreach ($k in 'unpacked', 'portable') {
+            $dir = "test-output/$k"
+            $json = if (Test-Path "$dir/smoke.json") { Get-Content -Raw "$dir/smoke.json" } else { 'none' }
+            Post "smoke-$k" $json $files
+            foreach ($f in Get-ChildItem "$dir/*.png" -ErrorAction SilentlyContinue) {
+              $src = [System.Drawing.Image]::FromFile($f.FullName)
+              $w = 900; $h = [int]($src.Height * $w / $src.Width)
+              $bmp = New-Object System.Drawing.Bitmap $src, $w, $h
+              foreach ($q in 70, 55, 40, 28) {
+                $ms = New-Object System.IO.MemoryStream
+                $ep = New-Object System.Drawing.Imaging.EncoderParameters 1
+                $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), ([long]$q)
+                $bmp.Save($ms, $enc, $ep)
+                if ($ms.Length -lt 48000) { break }
+              }
+              Post "shot-$k-$($f.BaseName)" "quality $q" ([Convert]::ToBase64String($ms.ToArray()))
+              if ($k -eq 'portable' -and $f.BaseName -eq '2-play') { break }
+            }
+          }

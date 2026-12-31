@@ -70,10 +70,10 @@ export function OrdersWin({ w }: { w: Win }) {
             return (
               <div key={o.id} class="note">
                 <Head o={o} sim={sim} />
-                <div class="row sp" style={{ marginTop: '.4rem' }}>
+                <div class="row sp wrap" style={{ marginTop: '.4rem' }}>
                   <span class={`chip ${j.tone}`}>{j.text}</span>
-                  <span class="row">
-                    <span class="sub">{Math.max(0, Math.ceil(o.day + 14 - s.t))}일 뒤 만료</span>
+                  <span class="row" style={{ marginLeft: 'auto' }}>
+                    <span class="sub nw">{Math.max(0, Math.ceil(o.day + 14 - s.t))}일 뒤 만료</span>
                     <Btn
                       cls="go sm"
                       id="accept"

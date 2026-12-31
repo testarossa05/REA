@@ -6,10 +6,19 @@ const fs = require('node:fs');
 // GPU 드라이버가 없는 PC(원격 데스크톱/VDI)에서도 WebGL이 동작하도록 소프트웨어 렌더링을 허용한다.
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+// 인터넷을 쓰지 않는 게임이므로 Chromium의 배경 통신을 끈다.
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('disable-background-networking');
 // 게임이므로 첫 클릭 이전에도 효과음을 낼 수 있게 한다.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
+// 자동 점검은 실제 저장 파일을 건드리지 않도록 별도 폴더의 프로필로 돈다(smoke.cjs 참고).
 const SMOKE = process.argv.find((a) => a.startsWith('--smoke-test'));
+const SMOKE_DIR = SMOKE && path.resolve(SMOKE.split('=')[1] || path.join(app.getPath('temp'), 'steel-tycoon-smoke'));
+if (SMOKE_DIR) {
+  fs.mkdirSync(SMOKE_DIR, { recursive: true });
+  app.setPath('userData', path.join(SMOKE_DIR, 'profile'));
+}
 const WINDOWED = process.argv.includes('--windowed');
 
 let win = null;
@@ -62,36 +71,7 @@ function createWindow() {
 
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
 
-  if (SMOKE) runSmokeTest(win, SMOKE.split('=')[1]);
-}
-
-// 빌드 검증용: 화면을 띄우고 상태를 파일로 남긴 뒤 종료한다.
-function runSmokeTest(w, outDir) {
-  const logs = [];
-  w.webContents.on('console-message', (e) => logs.push(`[${e.level}] ${e.message}`));
-  w.webContents.on('render-process-gone', (_e, d) => {
-    logs.push(`render-process-gone ${d.reason}`);
-    finish(false);
-  });
-  const dir = outDir || app.getPath('temp');
-  async function finish(ok) {
-    let state = null;
-    try {
-      state = await w.webContents.executeJavaScript('window.__steelSmoke ? window.__steelSmoke() : null');
-      const img = await w.webContents.capturePage();
-      fs.writeFileSync(path.join(dir, 'smoke.png'), img.toPNG());
-    } catch (err) {
-      logs.push(String(err));
-      ok = false;
-    }
-    fs.writeFileSync(
-      path.join(dir, 'smoke.json'),
-      JSON.stringify({ ok, state, platform: process.platform, versions: process.versions, logs }, null, 2),
-    );
-    app.exit(ok ? 0 : 1);
-  }
-  w.webContents.once('did-finish-load', () => setTimeout(() => finish(true), 12000));
-  w.webContents.once('did-fail-load', () => finish(false));
+  if (SMOKE) void require('./smoke.cjs')(win, SMOKE_DIR);
 }
 
 ipcMain.handle('save-file', async (_e, { name, text }) => {

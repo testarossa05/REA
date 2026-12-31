@@ -1,5 +1,6 @@
 // 목표, 소식, 현장 의견, 미니맵, 설정 창
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { LICENSES } from '../../content/licenses';
 import { WIKI } from '../../content/wiki';
 import { game } from '../../game/game';
 import type { Gfx, Win } from '../../game/game';
@@ -9,9 +10,8 @@ import { SLOTS, metas, wipe } from '../../sim/save';
 import type { Slot } from '../../sim/save';
 import { goalDone, scenarioOf } from '../../sim/scenarios';
 import { dateStr } from '../../sim/state';
-import { H, SEA_X, W, cells, isSea, isTown } from '../../sim/world';
+import { H, W, cells, isSea, isTown } from '../../sim/world';
 import { num, won } from '../format';
-import { Icon } from '../icons';
 import { Btn, Check, Meter, Sec, Slider, WikiLink, Window } from '../kit';
 
 export function GoalsWin({ w }: { w: Win }) {
@@ -232,7 +232,6 @@ export function MapWin({ w }: { w: Win }) {
     const p = inv.current.transformPoint({ x: ((e.clientX - r.left) / r.width) * ref.current!.width, y: ((e.clientY - r.top) / r.height) * ref.current!.height });
     game.scene.focus(Math.max(0, Math.min(W, p.x)), Math.max(0, Math.min(H, p.y)));
   };
-  void SEA_X;
   return (
     <Window w={w} title="지도" flush>
       <canvas ref={ref} style={{ width: '100%', display: 'block', cursor: 'pointer' }} onPointerDown={go} onPointerMove={(e) => e.buttons && go(e)} />
@@ -268,6 +267,7 @@ export function SettingsWin({ w }: { w: Win }) {
         { id: 'view', name: '화면' },
         { id: 'sound', name: '소리' },
         { id: 'keys', name: '조작법' },
+        { id: 'about', name: '정보' },
       ]}
     >
       {w.tab === 'save' && (
@@ -404,7 +404,33 @@ export function SettingsWin({ w }: { w: Win }) {
         </div>
       )}
       {w.tab === 'keys' && <KeyTable />}
+      {w.tab === 'about' && <About />}
     </Window>
+  );
+}
+
+function About() {
+  return (
+    <div class="col">
+      <div>
+        <b style={{ fontSize: '1.15rem' }}>스틸 타이쿤</b> <span class="sub">{__VERSION__}</span>
+        <p style={{ marginTop: '.3rem' }}>철강 공정과 산업을 익히려고 만든 제철소 경영 게임입니다. 등장하는 회사와 인물은 모두 가상입니다.</p>
+        <p class="sub" style={{ marginTop: '.3rem' }}>
+          공정 수치는 공개 자료의 대표 범위를 게임에 맞게 단순화했습니다. 실제 설계나 조업의 근거로 쓰지 마세요. <WikiLink id="src">출처와 가정 보기</WikiLink>
+        </p>
+      </div>
+      <div>
+        <Sec>오픈소스</Sec>
+        {LICENSES.map((l) => (
+          <details key={l.name} class="lic">
+            <summary>
+              <b>{l.name}</b> <span class="sub">{`${l.use}, ${l.kind}`}</span>
+            </summary>
+            <pre>{l.text}</pre>
+          </details>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -424,4 +450,3 @@ export function KeyTable() {
     </table>
   );
 }
-export const LogoIcon = () => <Icon id="iron" size="4rem" />;

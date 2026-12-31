@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="top" gradientUnits="userSpaceOnUse" x1="88.4" y1="99.0" x2="168.0" y2="53.0"><stop offset="0" stop-color="#ffb03a"/><stop offset="0.42" stop-color="#e8632a"/><stop offset="0.78" stop-color="#8fa6b5"/><stop offset="1" stop-color="#a9bcc8"/></linearGradient>
+<linearGradient id="side" gradientUnits="userSpaceOnUse" x1="124.7" y1="120.0" x2="204.4" y2="74.0"><stop offset="0" stop-color="#e8641f"/><stop offset="0.42" stop-color="#a83c1c"/><stop offset="0.78" stop-color="#4f6573"/><stop offset="1" stop-color="#5d7482"/></linearGradient>
+<linearGradient id="web" gradientUnits="userSpaceOnUse" x1="97.0" y1="152.0" x2="176.7" y2="106.0"><stop offset="0" stop-color="#c94f18"/><stop offset="0.42" stop-color="#7d2d17"/><stop offset="0.78" stop-color="#34454f"/><stop offset="1" stop-color="#3d505b"/></linearGradient>
+<radialGradient id="face" gradientUnits="userSpaceOnUse" cx="88.4" cy="147.0" r="78"><stop offset="0" stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffd24a"/><stop offset="1" stop-color="#ff9d2b"/></radialGradient>
+<radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="88.4" cy="147.0" r="120"><stop offset="0" stop-color="#ff7a1f" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a1f" stop-opacity="0"/></radialGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4e5b"/><stop offset="1" stop-color="#1b262e"/></linearGradient>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="40" fill="#10181d"/>
+<rect x="8" y="8" width="240" height="234" rx="40" fill="#6d8391"/>
+<rect x="14" y="14" width="228" height="222" rx="34" fill="url(#bg)"/>
+<rect x="14" y="14" width="228" height="222" rx="34" fill="url(#glow)"/>
+<path d="M97.0 180.0L176.7 134.0L176.7 78.0L97.0 124.0Z" fill="url(#web)"/>
+<path d="M97.0 180.0L124.7 196.0L204.4 150.0L176.7 134.0Z" fill="url(#top)"/>
+<path d="M124.7 216.0L204.4 170.0L204.4 150.0L124.7 196.0Z" fill="url(#side)"/>
+<path d="M124.7 140.0L204.4 94.0L204.4 74.0L124.7 120.0Z" fill="url(#side)"/>
+<path d="M52.0 78.0L124.7 120.0L204.4 74.0L131.7 32.0Z" fill="url(#top)"/>
+<path d="M52.0 174.0L124.7 216.0L124.7 196.0L97.0 180.0L97.0 124.0L124.7 140.0L124.7 120.0L52.0 78.0L52.0 98.0L79.7 114.0L79.7 170.0L52.0 154.0Z" fill="url(#face)"/>
+</svg>

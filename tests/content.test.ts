@@ -29,6 +29,18 @@ describe('철강 백과', () => {
       }
   });
 
+  it('화면 곳곳의 백과 링크가 모두 존재하는 글을 가리킨다', () => {
+    const src = import.meta.glob('../src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    let n = 0;
+    for (const file in src)
+      for (const m of src[file].matchAll(/WikiLink id="([\w]+)"|openWiki\('([\w]+)'\)|\bwiki: '([\w]+)'/g)) {
+        n++;
+        const id = m[1] ?? m[2] ?? m[3];
+        expect(ids.has(id), `${file} → ${id}`).toBe(true);
+      }
+    expect(n).toBeGreaterThan(30);
+  });
+
   it('표의 칸 수가 행마다 같고 표 안에 링크 표기가 없다', () => {
     for (const a of WIKI) {
       let cols = 0;

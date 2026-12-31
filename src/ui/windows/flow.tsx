@@ -37,8 +37,8 @@ const NODES: N[] = [
   { id: 'hsm', name: '열간압연', x: 54.5, y: 8, k: K.roll, types: ['hsm'] },
   { id: 'plate', name: '후판', x: 54.5, y: 1.2, k: K.roll, types: ['plate'] },
   { id: 'barmill', name: '철근압연', x: 54.5, y: 24.6, k: K.roll, types: ['barmill'] },
-  { id: 'crm', name: '냉간압연', x: 54.5, y: 14.8, k: K.roll, types: ['crm'] },
-  { id: 'cgl', name: '용융도금', x: 54.5, y: 19.7, k: K.roll, types: ['cgl'] },
+  { id: 'crm', name: '냉간압연', x: 54.5, y: 13.6, k: K.roll, types: ['crm'] },
+  { id: 'cgl', name: '용융도금', x: 54.5, y: 19.1, k: K.roll, types: ['cgl'] },
   { id: 'out', name: '제품창고', x: 65.4, y: 12.6, k: K.out, types: ['warehouse'] },
 ];
 const AT = Object.fromEntries(NODES.map((n) => [n.id, n]));

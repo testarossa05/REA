@@ -69,7 +69,7 @@ b, strong { font-weight: 700; }
 .tabs button { display: flex; align-items: center; gap: .3rem; padding: .28rem .75rem .22rem; border: 2px solid; border-bottom: 0; border-color: color-mix(in srgb, var(--w), #fff 70%) color-mix(in srgb, var(--w), #000 40%) transparent color-mix(in srgb, var(--w), #fff 70%); background: color-mix(in srgb, var(--w), #fff 66%); color: #2c2a26; border-radius: 3px 3px 0 0; }
 .tabs button .ico { width: 1.35rem; height: 1.35rem; }
 .tabs button.on { background: var(--paper); font-weight: 700; position: relative; }
-.pane { flex: 1; min-height: 0; margin: 0 .35rem .35rem; padding: .85rem; background: var(--paper); border: 2px solid; border-color: color-mix(in srgb, var(--w), #000 42%) color-mix(in srgb, var(--w), #fff 45%) color-mix(in srgb, var(--w), #fff 45%) color-mix(in srgb, var(--w), #000 42%); overflow: auto; max-height: calc(100vh - 15rem); scrollbar-width: thin; scrollbar-color: #b7ab90 transparent; }
+.pane { flex: 1; min-height: 0; margin: 0 .35rem .35rem; padding: .85rem; background: var(--paper); border: 2px solid; border-color: color-mix(in srgb, var(--w), #000 42%) color-mix(in srgb, var(--w), #fff 45%) color-mix(in srgb, var(--w), #fff 45%) color-mix(in srgb, var(--w), #000 42%); overflow: auto; max-height: calc(100vh - 16.4rem); scrollbar-width: thin; scrollbar-color: #b7ab90 transparent; }
 .win > header + .pane { margin-top: .35rem; }
 .tabs + .pane { border-top-color: var(--paper); }
 .pane.flush { padding: 0; }
@@ -90,6 +90,7 @@ b, strong { font-weight: 700; }
 .link { border: 0; background: none; padding: 0; color: #1a5fb4; text-decoration: underline; text-underline-offset: 2px; }
 .row { display: flex; align-items: center; gap: .6rem; }
 .row.wrap { flex-wrap: wrap; }
+.nw { white-space: nowrap; }
 .sp { justify-content: space-between; }
 .grow { flex: 1; min-width: 0; }
 .col { display: flex; flex-direction: column; gap: .7rem; }
@@ -241,3 +242,6 @@ canvas.dia { width: 100%; display: block; background: #1f2d38; }
   .title h1 { font-size: 4rem; } .title .in { padding: 1.5rem 1.2rem; } .title { background: rgb(18 26 33 / .88); }
 }
 @media (prefers-reduced-motion: reduce) { .toast, .pulse { animation: none; } .pulse { box-shadow: 0 0 0 4px #ffd23f; } }
+.lic { border-top: 1px solid var(--line); padding: .35rem 0; }
+.lic summary { cursor: pointer; }
+.lic pre { margin: .4rem 0 .2rem; padding: .6rem; max-height: 14rem; overflow: auto; background: var(--paper2); font: .85rem/1.5 inherit; white-space: pre-wrap; overflow-wrap: anywhere; }

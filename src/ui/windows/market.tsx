@@ -51,7 +51,7 @@ export function MarketWin({ w }: { w: Win }) {
               <b style={{ fontSize: '1.25rem' }}>{num(M.price[cur], dec(cur))}</b> {unitOf(cur)}
             </span>
           </div>
-          <Line series={[{ name: priceName(cur), color: '#257de0', data: h }]} label={label} h={170} fmt={(v) => `${num(v, dec(cur))}${unitOf(cur)}`} axis={(v) => num(v, dec(cur) === 2 ? 1 : 0)} table />
+          <Line series={[{ name: priceName(cur), color: '#257de0', data: h }]} label={label} h={w.tab === 'steel' ? 118 : 170} fmt={(v) => `${num(v, dec(cur))}${unitOf(cur)}`} axis={(v) => num(v, dec(cur) === 2 ? 1 : 0)} table />
           <p class="sub" style={{ margin: '.3rem 0 .6rem' }}>
             {M.cycle > 0.45 ? '지금은 호황 국면입니다.' : M.cycle < -0.45 ? '지금은 불황 국면입니다.' : '경기는 평년 수준입니다.'} 철강 가격은 약 4년 주기로 오르내리고, 원료 가격이 그 뒤를 따릅니다. <WikiLink id="market">가격을 읽는 법</WikiLink>
           </p>

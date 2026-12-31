@@ -14,6 +14,7 @@ render(<App />, document.getElementById('app')!);
 
 /** 빌드 검증용: 프레임·시뮬레이션·그래픽이 살아 있는지 알려준다 */
 window.__steelSmoke = () => {
+  if (!game.scene) return { ok: false, frames: 0 };
   const st = game.stats;
   const s = game.sim?.s;
   return {
