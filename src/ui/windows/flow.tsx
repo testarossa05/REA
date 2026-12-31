@@ -19,27 +19,27 @@ interface N {
   types: FacType[];
 }
 const K = { raw: '#8c4a35', iron: '#c2511c', steel: '#d79a22', roll: '#4d6a80', out: '#3f7350' };
-const NW = 8.2;
+const NW = 7.6;
 const NH = 4.7;
 const NODES: N[] = [
   { id: 'yard', name: '원료야드', x: 0, y: 12.6, k: K.raw, types: ['yard'] },
   { id: 'scrapyard', name: '스크랩야드', x: 0, y: 27.6, k: K.raw, types: ['scrapyard'] },
-  { id: 'coke', name: '코크스공장', x: 10.2, y: 3.4, k: K.iron, types: ['coke'] },
-  { id: 'sinter', name: '소결공장', x: 10.2, y: 12.6, k: K.iron, types: ['sinter'] },
-  { id: 'dri', name: '환원로(DRI)', x: 10.2, y: 21.6, k: K.iron, types: ['dri'] },
-  { id: 'bf', name: '고로', x: 20.4, y: 8, k: K.iron, types: ['bf1', 'bf2'] },
-  { id: 'bof', name: '전로', x: 30.6, y: 8, k: K.steel, types: ['bof'] },
-  { id: 'eaf', name: '전기로', x: 30.6, y: 24.6, k: K.steel, types: ['eaf'] },
-  { id: 'lf', name: '래들정련 LF', x: 30.6, y: 14.6, k: K.steel, types: ['lf'] },
-  { id: 'rh', name: '진공탈가스 RH', x: 30.6, y: 1.2, k: K.steel, types: ['rh'] },
-  { id: 'ccm_s', name: '슬래브 연주', x: 40.8, y: 8, k: K.steel, types: ['ccm_s'] },
-  { id: 'ccm_b', name: '빌릿 연주', x: 40.8, y: 24.6, k: K.steel, types: ['ccm_b'] },
-  { id: 'hsm', name: '열간압연', x: 51, y: 8, k: K.roll, types: ['hsm'] },
-  { id: 'plate', name: '후판', x: 51, y: 1.2, k: K.roll, types: ['plate'] },
-  { id: 'barmill', name: '철근압연', x: 51, y: 24.6, k: K.roll, types: ['barmill'] },
-  { id: 'crm', name: '냉간압연', x: 51, y: 14.8, k: K.roll, types: ['crm'] },
-  { id: 'cgl', name: '용융도금', x: 51, y: 19.7, k: K.roll, types: ['cgl'] },
-  { id: 'out', name: '제품창고·출하', x: 61.4, y: 12.6, k: K.out, types: ['warehouse'] },
+  { id: 'coke', name: '코크스공장', x: 10.9, y: 3.4, k: K.iron, types: ['coke'] },
+  { id: 'sinter', name: '소결공장', x: 10.9, y: 12.6, k: K.iron, types: ['sinter'] },
+  { id: 'dri', name: '환원로(DRI)', x: 10.9, y: 21.6, k: K.iron, types: ['dri'] },
+  { id: 'bf', name: '고로', x: 21.8, y: 8, k: K.iron, types: ['bf1', 'bf2'] },
+  { id: 'bof', name: '전로', x: 32.7, y: 8, k: K.steel, types: ['bof'] },
+  { id: 'eaf', name: '전기로', x: 32.7, y: 24.6, k: K.steel, types: ['eaf'] },
+  { id: 'lf', name: '정련 LF', x: 32.7, y: 14.6, k: K.steel, types: ['lf'] },
+  { id: 'rh', name: '진공 RH', x: 32.7, y: 1.2, k: K.steel, types: ['rh'] },
+  { id: 'ccm_s', name: '슬래브 연주', x: 43.6, y: 8, k: K.steel, types: ['ccm_s'] },
+  { id: 'ccm_b', name: '빌릿 연주', x: 43.6, y: 24.6, k: K.steel, types: ['ccm_b'] },
+  { id: 'hsm', name: '열간압연', x: 54.5, y: 8, k: K.roll, types: ['hsm'] },
+  { id: 'plate', name: '후판', x: 54.5, y: 1.2, k: K.roll, types: ['plate'] },
+  { id: 'barmill', name: '철근압연', x: 54.5, y: 24.6, k: K.roll, types: ['barmill'] },
+  { id: 'crm', name: '냉간압연', x: 54.5, y: 14.8, k: K.roll, types: ['crm'] },
+  { id: 'cgl', name: '용융도금', x: 54.5, y: 19.7, k: K.roll, types: ['cgl'] },
+  { id: 'out', name: '제품창고', x: 65.4, y: 12.6, k: K.out, types: ['warehouse'] },
 ];
 const AT = Object.fromEntries(NODES.map((n) => [n.id, n]));
 
@@ -111,7 +111,7 @@ export function FlowWin({ w }: { w: Win }) {
         </p>
       )}
       <div class="flow">
-        <svg viewBox="0 0 70 38.5" aria-hidden="true">
+        <svg viewBox="0 0 73 38.5" aria-hidden="true">
           {E.map((e) => {
             const a = AT[e.a];
             const b = AT[e.b];
@@ -121,7 +121,11 @@ export function FlowWin({ w }: { w: Win }) {
             const x2 = b.x;
             const y2 = b.y + NH / 2;
             const down = a.x === b.x;
-            const p = down ? `M${a.x + NW - 1} ${a.y + NH}L${b.x + NW - 1} ${b.y}` : `M${x1} ${y1}C${x1 + 1.3} ${y1} ${x2 - 1.3} ${y2} ${x2} ${y2}`;
+            // 전로로 가는 스크랩은 제선 공정 아래로 돌려 그려 겹치지 않게 한다
+            const round = e.a === 'scrapyard' && e.b === 'bof';
+            const p = round
+              ? `M${x1} ${y1 + 0.9}H29.6Q31 ${y1 + 0.9} 31 ${y1 - 0.5}V${b.y + NH + 0.2}Q31 ${b.y + NH - 1.2} ${b.x} ${b.y + NH - 1.2}`
+              : down ? `M${a.x + NW - 1} ${a.y + NH}L${b.x + NW - 1} ${b.y}` : `M${x1} ${y1}C${x1 + 1.3} ${y1} ${x2 - 1.3} ${y2} ${x2} ${y2}`;
             return <path key={e.a + e.b} d={p} fill="none" stroke={on ? '#f47230' : '#d9ceb3'} stroke-width={on ? 0.14 + (e.q / max) * 0.62 : 0.12} stroke-dasharray={on ? undefined : '.5 .4'} />;
           })}
         </svg>

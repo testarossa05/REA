@@ -61,7 +61,7 @@ export function BuyWin({ w }: { w: Win }) {
                 <td>
                   <div class="row">
                     <Slider label={`${MAT[m].name} 목표 재고일수`} v={b.days} min={5} max={60} step={1} onInput={(v) => (b.days = v)} />
-                    <span class="n" style={{ width: '2.6rem' }}>
+                    <span class="n" style={{ width: '3rem', whiteSpace: 'nowrap' }}>
                       {b.days}일
                     </span>
                   </div>

@@ -13,7 +13,7 @@ import { emission } from '../../sim/rating';
 import type { Facility, FlatFamily, Mat, ParamDef } from '../../sim/types';
 import { DIAGRAMS, Diagram, diagramOf } from '../diagram/diagram';
 import { num, pct, won } from '../format';
-import { Btn, Check, Meter, Sec, Slider, WikiLink, Window, tone } from '../kit';
+import { Btn, Meter, Sec, Slider, WikiLink, Window, tone } from '../kit';
 import { Spark } from '../charts';
 import { WIKI_OF } from './build';
 
@@ -454,4 +454,3 @@ function Up({ sim, f }: { sim: Sim; f: Facility }) {
   );
 }
 
-export { Check };

@@ -80,12 +80,12 @@ export const DAY_SEC = 1.5; // 1배속에서 하루가 지나는 시간(초)
 
 /** 창 크기(rem)와 기본 위치 */
 export const WINDEF: Record<string, { w: number; at: 'l' | 'r' | 'c'; tab?: string }> = {
-  build: { w: 43, at: 'l', tab: 'raw' },
+  build: { w: 51, at: 'l', tab: 'raw' },
   fac: { w: 37, at: 'r', tab: 'main' },
-  flow: { w: 74, at: 'c' },
+  flow: { w: 77, at: 'c' },
   orders: { w: 54, at: 'c', tab: 'offer' },
   market: { w: 56, at: 'c', tab: 'steel' },
-  buy: { w: 52, at: 'c' },
+  buy: { w: 55, at: 'c' },
   finance: { w: 54, at: 'c', tab: 'pl' },
   energy: { w: 52, at: 'c', tab: 'gas' },
   research: { w: 58, at: 'c' },
@@ -96,7 +96,7 @@ export const WINDEF: Record<string, { w: number; at: 'l' | 'r' | 'c'; tab?: stri
   news: { w: 36, at: 'r' },
   advice: { w: 38, at: 'r' },
   settings: { w: 36, at: 'c', tab: 'save' },
-  map: { w: 19, at: 'r' },
+  map: { w: 26, at: 'r' },
 };
 
 class Game {
@@ -404,7 +404,7 @@ class Game {
     this.emit();
   }
   get running() {
-    return !!this.sim && !this.modal && !this.paused;
+    return !!this.sim && this.sim.s.won !== -1 && !this.modal && !this.paused;
   }
 
   private loop = (now: number) => {
@@ -422,12 +422,13 @@ class Game {
       const sp = this.screen === 'title' ? 1 : this.speed;
       this.acc += (dt * sp) / DAY_SEC;
       let n = 0;
+      const won = sim.s.won;
       while (this.acc >= DT && n < 30) {
         sim.step(DT);
         this.acc -= DT;
         dtDay += DT;
         n++;
-        if (sim.s.incident || sim.s.won) break;
+        if (sim.s.incident || sim.s.won !== won) break;
       }
       if (n >= 30) this.acc = 0;
       this.consume(sim);
@@ -470,6 +471,12 @@ class Game {
     const list = sim.fx.splice(0);
     if (this.screen === 'title') return;
     for (const e of list) this.react(sim, e);
+    if (sim.s.won === -1 && this.modal?.kind !== 'end') {
+      this.modal = { kind: 'end', won: false };
+      audio.play('error');
+      this.emit();
+      return;
+    }
     if (sim.s.incident && !this.modal) {
       this.modal = { kind: 'incident' };
       const f = sim.s.incident.fac;
@@ -533,10 +540,6 @@ class Game {
       case 'month':
         if (this.prefs.autosave) saveTo('auto', sim);
         break;
-    }
-    if (sim.s.won === -1 && this.modal?.kind !== 'end') {
-      this.modal = { kind: 'end', won: false };
-      audio.play('error');
     }
   }
 
@@ -956,6 +959,7 @@ class Game {
     if (e.ctrlKey || e.metaKey || e.altKey || this.screen !== 'play') return;
     if (e.code === 'Escape') return this.cancel();
     if (this.modal) return;
+    if (el?.tagName === 'INPUT' && e.code.startsWith('Arrow')) return;
     this.keys.add(e.code);
     const act: Record<string, () => void> = {
       Space: () => this.setSpeed(0),

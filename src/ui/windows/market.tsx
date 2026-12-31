@@ -2,7 +2,7 @@
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
 import { HIST_STEP, priceName, unitOf } from '../../sim/market';
-import { DEPTH, MAT, PRODUCTS, SEMI_SALE } from '../../sim/materials';
+import { DEPTH, PRODUCTS, SEMI_SALE } from '../../sim/materials';
 import type { Sim } from '../../sim/sim';
 import { dateOf } from '../../sim/state';
 import type { Mat } from '../../sim/types';
@@ -152,7 +152,6 @@ function Spread({ sim }: { sim: Sim }) {
       <p style={{ marginTop: '.6rem' }}>
         <WikiLink id="market">가격과 스프레드 읽기</WikiLink>
       </p>
-      <span hidden>{MAT.ore.name}</span>
     </>
   );
 }
