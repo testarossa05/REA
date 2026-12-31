@@ -14,7 +14,8 @@
     "build": "vite build",
     "build:single": "vite build --mode single",
     "start": "vite build && electron .",
-    "dist:win": "vite build && electron-builder --win --x64 --publish never"
+    "dist:win": "vite build && electron-builder --win --x64 --publish never",
+    "docs": "vitest run tests/docs.test.ts -u"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
