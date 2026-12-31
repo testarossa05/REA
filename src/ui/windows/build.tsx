@@ -1,5 +1,6 @@
 // 건설 창: 공정 순서대로 나눈 설비 목록
 import { WIKI_OF } from '../../content/links';
+import { itemOfFac } from '../../content/portfolio';
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
 import { dayFixed } from '../../sim/econ';
@@ -9,6 +10,7 @@ import type { FacType } from '../../sim/types';
 import { num, won } from '../format';
 import { Icon } from '../icons';
 import { Btn, Check, WikiLink, Window } from '../kit';
+import { Own } from '../own';
 
 export function BuildWin({ w }: { w: Win }) {
   const sim = game.sim!;
@@ -43,6 +45,7 @@ export function BuildWin({ w }: { w: Win }) {
             >
               <img src={game.scene.thumb(k.id)} alt="" draggable={false} />
               <b>{k.name}</b>
+              <Own id={itemOfFac(k.id)} plain />
               <span class={poor ? 'bad' : ''}>
                 {lock ? `연구 필요: ${TECH[k.tech!].name}` : won(k.cost, k.cost < 10 ? 1 : 0)}
                 {n > 0 && k.cat !== 'scenery' ? ` · 보유 ${n}` : ''}
@@ -54,7 +57,10 @@ export function BuildWin({ w }: { w: Win }) {
       {d && d.cat === cat.id && (
         <div class="note" style={{ marginTop: '.8rem' }}>
           <div class="row sp">
-            <b>{d.name}</b>
+            <span class="row">
+              <b>{d.name}</b>
+              <Own id={itemOfFac(d.id)} />
+            </span>
             {WIKI_OF[d.id] && <WikiLink id={WIKI_OF[d.id]!}>백과에서 원리 보기</WikiLink>}
           </div>
           <p>{d.desc}</p>

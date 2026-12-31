@@ -1,6 +1,6 @@
 // 돌발상황: 현장에서 실제로 마주치는 판단 문제. 선택지마다 결과와 이유를 설명한다.
 import { MAT } from '../sim/materials';
-import { clamp, has } from '../sim/recipes';
+import { COEF, clamp, has } from '../sim/recipes';
 import { chance, weighted } from '../sim/rng';
 import type { Sim } from '../sim/sim';
 import type { FacType, Facility } from '../sim/types';
@@ -964,7 +964,7 @@ export function pickIncident(sim: Sim): { id: string; fac: number | null } | nul
   const active = s.facs.filter((f) => f.state === 'run' && f.util > 0.2);
   if (active.length < 3) return null;
   const avgRisk = active.reduce((a, f) => a + (sim.rec.get(f.id)?.risk ?? 1), 0) / active.length;
-  const calm = (sim.tech('t_ai') ? 0.75 : 1) * (1.2 - s.safeScore / 400);
+  const calm = (sim.tech('t_ai') ? COEF.ai : 1) * (1.2 - s.safeScore / 400);
   if (!chance(s, clamp(0.045 * avgRisk * calm, 0.01, 0.25))) return null;
   const items: { v: { id: string; fac: number | null }; w: number }[] = [];
   for (const d of INCIDENTS) {

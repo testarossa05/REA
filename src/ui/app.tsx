@@ -22,6 +22,7 @@ import { MarketWin } from './windows/market';
 import { AdviceWin, GoalsWin, KeyTable, MapWin, NewsWin, SettingsWin } from './windows/misc';
 import { OrdersWin } from './windows/orders';
 import { PlanWin } from './windows/plan';
+import { PortfolioWin } from './windows/portfolio';
 import { ResearchWin } from './windows/research';
 import { StaffWin } from './windows/staff';
 import { WikiWin } from './windows/wiki';
@@ -39,6 +40,7 @@ const VIEW: Record<string, (p: { w: Win }) => preact.JSX.Element> = {
   staff: StaffWin,
   plan: PlanWin,
   wiki: WikiWin,
+  portfolio: PortfolioWin,
   goals: GoalsWin,
   news: NewsWin,
   advice: AdviceWin,
@@ -162,6 +164,7 @@ function Play() {
           {wb('research', 'research', '연구', '기술 개발', undefined, '#7b6bb0')}
           {wb('staff', 'staff', '인력', '정비·안전·환경·연구 인력', undefined, '#6c7a35')}
           {wb('wiki', 'wiki', '백과', '공정 원리와 용어', undefined, '#a04e3a')}
+          {wb('portfolio', 'portfolio', '포트폴리오', '제품과 요소기술이 공정 어디에 들어가는지 (P)', undefined, '#2f5f9e')}
           {wb('advice', 'advice', '현장 의견', '지금 손봐야 할 곳', hot, '#b0672a')}
           {wb('goals', 'goals', '목표', '시나리오 목표와 회사 평점', undefined, '#a8772e')}
         </div>
@@ -374,7 +377,7 @@ function Dialog() {
         <div class="dlg bev" role="alertdialog" aria-label={m.title} style={{ width: 'min(34rem,100%)', '--w': m.danger ? '#8f3a2a' : '#59666f' } as never}>
           <div class="top">{m.title}</div>
           <div class="pane">
-            <p>{m.text}</p>
+            <p style={{ whiteSpace: 'pre-line' }}>{m.text}</p>
             <div class="acts">
               <Btn onClick={() => game.closeModal()}>취소</Btn>
               <Btn

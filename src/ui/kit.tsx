@@ -19,6 +19,7 @@ export const WCOL: Record<string, string> = {
   research: '#7b6bb0',
   staff: '#6c7a35',
   wiki: '#a04e3a',
+  portfolio: '#2f5f9e',
   goals: '#a8772e',
   news: '#5f666d',
   advice: '#b0672a',

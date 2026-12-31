@@ -315,6 +315,17 @@ const TOUR: Step[] = [
       }),
   },
   {
+    title: '어떤 기술을 붙일까',
+    text: '조업조건만으로 줄일 수 있는 데에는 한계가 있습니다. 더 줄이려면 설비에 요소기술을 붙입니다.\n포트폴리오 창은 공정마다 어떤 제품이 들어가고 무엇이 달라지는지 보여 줍니다. 고로 아래 요소기술을 하나씩 눌러, 코크스비를 가장 많이 줄이는 것을 찾아보세요.',
+    hot: 'portfolio',
+    wiki: 'bf',
+    calm: true,
+    enter: (g) => {
+      shut(g, 'fac');
+      g.openItem('bf');
+    },
+  },
+  {
     title: '고치기 4. 코크스비',
     text: '코크스는 고로 원가에서 가장 비싼 연료입니다. 열풍온도만 올리면 바람구멍 앞이 너무 뜨거워져 고로가 불안정해집니다.\n석탄 가루(미분탄)를 함께 불면 온도를 눌러 주면서 코크스를 대신합니다. 그래서 미분탄 취입 기술이 먼저입니다.',
     todo: '연구 창에서 「미분탄 취입(PCI)」 연구 시작하기',
@@ -322,7 +333,7 @@ const TOUR: Step[] = [
     wiki: 'bf',
     calm: true,
     enter: (g) => {
-      g.close('fac');
+      shut(g, 'fac', 'portfolio');
       if (!g.sim!.tech('t_pci') && g.sim!.s.techNow !== 't_pci') g.open('research', { arg: 't_pci' });
     },
     done: (g) => g.sim!.tech('t_pci') || g.sim!.s.techNow === 't_pci',

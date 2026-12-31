@@ -137,6 +137,15 @@ const P: Record<string, JSX.Element> = {
       <path d="M5.500 8c1.500 0 3 .3 4 .8M5.500 11.500c1.500 0 3 .3 4 .8M18.500 8c-1.500 0-3 .3-4 .8M18.500 11.500c-1.500 0-3 .3-4 .8" stroke="#a5543c" fill="none" />
     </>
   ),
+  portfolio: (
+    <>
+      <path d="M2 5.500h20v13H2z" fill="#d9b25a" stroke={K} />
+      <path d="M4.300 7.800h.01M19.700 7.800h.01M4.300 16.200h.01M19.700 16.200h.01" stroke={K} stroke-width="1.800" stroke-linecap="round" />
+      <circle cx="8.700" cy="12" r="2.900" fill="#f5efe0" stroke={K} />
+      <path d="M8.700 10.500v3M7.200 12h3" stroke={K} stroke-width=".9" />
+      <path d="M13.500 10.300h5M13.500 13.700h3.500" stroke={K} stroke-width="1.500" />
+    </>
+  ),
   goals: (
     <>
       <path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="#f2c33c" stroke={K} />

@@ -2,6 +2,7 @@
 import { audio } from '../audio/audio';
 import { INCIDENT, answerIncident, pickIncident } from '../content/incidents';
 import type { IncidentDef, IncidentOption } from '../content/incidents';
+import { itemOfFac } from '../content/portfolio';
 import { stepsOf } from '../content/tutorial';
 import { GameScene } from '../render/scene';
 import type { Tod } from '../render/scene';
@@ -16,6 +17,7 @@ import type { FacType, Facility, NewsItem } from '../sim/types';
 import { SEA_X, World, buildable, idx, roadLine } from '../sim/world';
 import type { Cell } from '../sim/world';
 import { num, won } from '../ui/format';
+import { products, toCsv, toTsv } from './products';
 
 export type Rot = 0 | 1 | 2 | 3;
 export type Tool = { kind: 'none' } | { kind: 'build'; type: FacType; rot: Rot } | { kind: 'road' } | { kind: 'doze' };
@@ -93,6 +95,7 @@ export const WINDEF: Record<string, { w: number; at: 'l' | 'r' | 'c'; tab?: stri
   staff: { w: 36, at: 'c' },
   plan: { w: 50, at: 'c', tab: 'plan' },
   wiki: { w: 66, at: 'c' },
+  portfolio: { w: 67, at: 'c', tab: 'map' },
   goals: { w: 36, at: 'r' },
   news: { w: 36, at: 'r' },
   advice: { w: 38, at: 'r' },
@@ -265,21 +268,28 @@ class Game {
   }
   async exportFile() {
     if (!this.sim) return;
-    const name = `steel-tycoon-${this.sim.s.scenario}-${Math.floor(this.sim.s.t)}일.json`;
     const text = pack(this.sim);
+    await this.give(`steel-tycoon-${this.sim.s.scenario}-${Math.floor(this.sim.s.t)}일.json`, text, 'application/json', text, '저장 내용을 복사했습니다. 메모장에 붙여 .json 파일로 저장하세요');
+  }
+  /** 제품명을 채울 엑셀용 표 */
+  async exportProducts() {
+    await this.give('스틸타이쿤-제품명.csv', toCsv(products.book), 'text/csv', toTsv(products.book), '표를 복사했습니다. 엑셀에 붙여 채운 뒤 CSV로 저장하세요');
+  }
+  /** 글을 파일로 준다. 웹 페이지 틀 안에서는 내려받기가 막혀 있어 clip을 클립보드에 복사한다 */
+  private async give(name: string, text: string, type: string, clip: string, copied: string) {
     const d = window.steelDesktop;
     if (d) {
       if (await d.saveFile(name, text)) this.say('good', '파일로 저장했습니다');
       return;
     }
     if (FRAMED) {
-      if (await copy(text)) this.say('good', '저장 내용을 복사했습니다. 메모장에 붙여 .json 파일로 저장하세요');
-      else this.say('bad', '이 환경에서는 저장 내용을 복사할 수 없습니다');
+      if (await copy(clip)) this.say('good', copied);
+      else this.say('bad', '이 환경에서는 복사할 수 없습니다');
       return;
     }
     try {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([text], { type }));
       a.download = name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -337,7 +347,8 @@ class Game {
     const saved = this.prefs.pos[id];
     const n = this.wins.length % 5;
     // 안내 상자가 왼쪽 아래에 있는 동안은 창을 오른쪽에 붙여 지도와 안내를 가리지 않게 한다
-    const at = this.tutStep && ww < this.w * 0.62 ? 'r' : d.at;
+    const beside = this.w - ww - 14 >= 29.7 * rem;
+    const at = this.tutStep && (beside || ww < this.w * 0.62) ? 'r' : d.at;
     let x = at === 'l' ? 14 : at === 'r' ? this.w - ww - 14 : (this.w - ww) / 2 + n * 14;
     let y = 84 + (at === 'c' ? n * 16 : 0);
     if (saved) [x, y] = saved;
@@ -352,6 +363,9 @@ class Game {
   }
   openWiki(id: string) {
     this.open('wiki', { arg: id });
+  }
+  openItem(id: string) {
+    this.open('portfolio', { tab: 'map', arg: id });
   }
   close(id: string) {
     this.wins = this.wins.filter((w) => w.id !== id);
@@ -1014,6 +1028,7 @@ class Game {
       KeyF: () => this.toggle('flow'),
       KeyO: () => this.toggle('orders'),
       KeyM: () => this.toggle('map'),
+      KeyP: () => this.toggle('portfolio'),
       KeyL: () => this.setPref('labels', !this.prefs.labels),
       KeyG: () => this.toggleFlow(),
     };
@@ -1063,7 +1078,8 @@ class Game {
         const [w, dp] = footprint(f.type, f.rot);
         const [x, y] = this.scene.project(f.x + w / 2, d.height * 0.4, f.y + dp / 2);
         if (x < -80 || y < -20 || x > this.w + 80 || y > this.h + 20) continue;
-        const t = sim.nameOf(f);
+        const own = products.of(itemOfFac(f.type));
+        const t = own ? `${sim.nameOf(f)} · ${own.name}` : sim.nameOf(f);
         const tw = c.measureText(t).width;
         c.fillStyle = 'rgba(24,31,38,.82)';
         c.beginPath();

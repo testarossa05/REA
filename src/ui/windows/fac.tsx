@@ -1,12 +1,13 @@
 // 설비 창: 개요, 조업, 단면도, 정비, 업그레이드
 import { useState } from 'preact/hooks';
 import { WIKI_OF } from '../../content/links';
+import { itemOfFac, itemOfUp } from '../../content/portfolio';
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
 import { limitText } from '../../sim/advice';
 import { DEF, isProcess } from '../../sim/facilities';
 import { FAMILY, MAT } from '../../sim/materials';
-import { CRM_WIN, HSM_WIN, KPI, PLATE_WIN, has } from '../../sim/recipes';
+import { COEF, CRM_WIN, HSM_WIN, KPI, PLATE_WIN, has } from '../../sim/recipes';
 import { STORAGE } from '../../sim/sim';
 import type { Sim } from '../../sim/sim';
 import { TECH } from '../../sim/techs';
@@ -15,6 +16,7 @@ import type { Facility, FlatFamily, Mat, ParamDef } from '../../sim/types';
 import { DIAGRAMS, Diagram, diagramOf } from '../diagram/diagram';
 import { num, pct, won } from '../format';
 import { Btn, Meter, Sec, Slider, WikiLink, Window, tone } from '../kit';
+import { Own } from '../own';
 import { Spark } from '../charts';
 
 /** 상태 점 색 */
@@ -91,6 +93,7 @@ function Main({ sim, f }: { sim: Sim; f: Facility }) {
             <i class="dot" style={{ background: lamp(f) }} /> <b>{limitText(sim, f)}</b>
           </p>
           <p class="sub">{d.desc}</p>
+          <Own id={itemOfFac(f.type)} />
         </div>
       </div>
       {f.state === 'building' && <Meter v={1 - f.left / Math.max(1, d.days)} tone="c2" />}
@@ -338,7 +341,7 @@ function Maint({ sim, f }: { sim: Sim; f: Facility }) {
   const stress = sim.rec.get(f.id)?.stress ?? 1;
   const calm = 1.25 - sim.s.morale / 260;
   // 시뮬레이션과 같은 식으로 앞으로 30일 고장확률을 계산한다
-  const day = 0.0021 * Math.exp((80 - f.cond) / 14) * stress * (sim.tech('t_pdm') ? 0.6 : 1) * calm;
+  const day = 0.0021 * Math.exp((80 - f.cond) / 14) * stress * (sim.tech('t_pdm') ? COEF.pdm : 1) * calm;
   const p30 = f.util > 0.02 ? 1 - Math.pow(1 - Math.min(1, day), 30) : 0;
   const busy = f.state !== 'run';
   return (
@@ -428,10 +431,18 @@ function Up({ sim, f }: { sim: Sim; f: Facility }) {
         return (
           <div key={u.id} class={`note ${own ? 'g' : ''}`}>
             <div class="row sp">
-              <b>{u.name}</b>
+              <span class="row">
+                <b>{u.name}</b>
+                <Own id={itemOfUp(f.type, u.id)} />
+              </span>
               <span class="sub n">{own ? '설치 완료' : now ? `공사 중 ${Math.ceil(f.upgrading!.left)}일` : `${won(u.cost)} · ${u.days}일`}</span>
             </div>
-            <p>{u.desc}</p>
+            <p>
+              {u.desc}{' '}
+              <button type="button" class="link" onClick={() => game.openItem(itemOfUp(f.type, u.id)!)}>
+                효과 견주기
+              </button>
+            </p>
             {now && <Meter v={1 - f.upgrading!.left / u.days} tone="c2" />}
             {!own && !now && (
               <div class="row" style={{ marginTop: '.35rem' }}>

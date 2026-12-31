@@ -2,13 +2,16 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { bonusResearch } from '../../content/incidents';
+import { ITEM, itemsOfWiki } from '../../content/portfolio';
 import { WIKI, WIKI_BY, WIKI_CATS } from '../../content/wiki';
 import type { Article } from '../../content/wiki';
 import { audio } from '../../audio/audio';
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
+import { products } from '../../game/products';
 import { Diagram } from '../diagram/diagram';
 import { Btn, Window } from '../kit';
+import { Own } from '../own';
 
 /** 굵게(**), 링크([[id|글자]], [[https://…|글자]])만 해석한다 */
 function inline(t: string): ComponentChildren[] {
@@ -164,6 +167,7 @@ export function WikiWin({ w }: { w: Win }) {
     return () => clearTimeout(t);
   }, [a.id]);
   const n = WIKI.indexOf(a);
+  const mine = itemsOfWiki(a.id).filter((id) => products.of(id));
   return (
     <Window w={w} title="철강 백과" flush>
       <div class="wiki">
@@ -189,6 +193,16 @@ export function WikiWin({ w }: { w: Win }) {
             </div>
           )}
           <Body text={a.body} />
+          {mine.length > 0 && (
+            <>
+              <h2>이 공정의 자사 제품</h2>
+              {mine.map((id) => (
+                <p key={id}>
+                  <Own id={id} /> {ITEM[id].name}
+                </p>
+              ))}
+            </>
+          )}
           <Quiz a={a} />
           <div class="row sp" style={{ marginTop: '1.2rem' }}>
             {n > 0 ? <Btn onClick={() => game.openWiki(WIKI[n - 1].id)}>이전: {WIKI[n - 1].title}</Btn> : <span />}

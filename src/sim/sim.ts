@@ -5,7 +5,7 @@ import { DEF, isProcess } from './facilities';
 import { FAMILIES, FAMILY, FLAT, MAT, MATS, RAWS, SCRAP_GRADES, DEPTH, SEMI_SALE } from './materials';
 import * as market from './market';
 import * as orders from './orders';
-import { RECIPE, clamp, condF, has, lfS, rhC, rhH, rhN, treatCap } from './recipes';
+import { COEF, RECIPE, clamp, condF, has, lfS, rhC, rhH, rhN, treatCap } from './recipes';
 import type { Ctx, Recipe } from './recipes';
 import { rand } from './rng';
 import { updateRatings } from './rating';
@@ -674,7 +674,7 @@ export class Sim implements Ctx {
       let g = r.out[m] * q;
       steelOut += m === 'slag' ? 0 : g;
       if (m === 'slag') {
-        const p = (f.type === 'bf1' || f.type === 'bf2') && has(f, 'ggbs') ? this.price('slag') : 0.25;
+        const p = (f.type === 'bf1' || f.type === 'bf2') && has(f, 'ggbs') ? this.price('slag') : COEF.slag;
         this.earn('byprod', (g * p) / 10000);
         continue;
       }
@@ -713,7 +713,7 @@ export class Sim implements Ctx {
     E.o2 += r.o2 * q;
     E.h2 += r.h2 * q;
     E.co2 += r.co2 * q;
-    const l2 = this.tech('t_l2') ? 0.98 : 1;
+    const l2 = this.tech('t_l2') ? COEF.l2 : 1;
     this.pay('other', (r.vc * l2 * q) / 10000);
     this.pay('logistics', ((this.logi.get(f.id) ?? 0) * q) / 10000);
     // 마모
@@ -1082,7 +1082,7 @@ export class Sim implements Ctx {
     const pps = this.list('power').sort((a, b) => Number(has(b, 'gtcc')) - Number(has(a, 'gtcc')));
     for (const f of pps) {
       const on = f.state === 'run' && f.connected && f.enabled;
-      const eff = has(f, 'gtcc') ? 0.46 : 0.37;
+      const eff = has(f, 'gtcc') ? COEF.gtcc : COEF.steam;
       const mwMax = on ? DEF.power.cap * condF(f.cond) * (1 - f.derate) : 0;
       const fuelMax = (mwMax * 86.4) / eff;
       const use = Math.min(surplus, fuelMax);
@@ -1561,7 +1561,7 @@ export class Sim implements Ctx {
 
   private maintDaily() {
     const s = this.s;
-    const pdm = this.tech('t_pdm') ? 0.6 : 1;
+    const pdm = this.tech('t_pdm') ? COEF.pdm : 1;
     const calm = 1.25 - s.morale / 260;
     for (const f of s.facs) {
       if (!isProcess(f.type) || f.state !== 'run' || STORAGE.has(f.type)) continue;

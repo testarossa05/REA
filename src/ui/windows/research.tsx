@@ -1,10 +1,12 @@
 // 연구 창: 기술 계통과 연구비 배분
 import { game } from '../../game/game';
 import type { Win } from '../../game/game';
+import { itemsOfTech } from '../../content/portfolio';
 import { RND_FUND } from '../../sim/sim';
 import { TECH, TECHS, TECH_CATS } from '../../sim/techs';
 import { num, won } from '../format';
 import { Btn, Meter, WikiLink, Window } from '../kit';
+import { Own } from '../own';
 
 export function ResearchWin({ w }: { w: Win }) {
   const sim = game.sim!;
@@ -72,7 +74,12 @@ export function ResearchWin({ w }: { w: Win }) {
       </div>
       <div class="note" style={{ marginTop: '.8rem' }}>
         <div class="row sp">
-          <b>{cur.name}</b>
+          <span class="row wrap">
+            <b>{cur.name}</b>
+            {itemsOfTech(cur.id).map((id) => (
+              <Own key={id} id={id} />
+            ))}
+          </span>
           {cur.wiki && <WikiLink id={cur.wiki}>백과에서 원리 보기</WikiLink>}
         </div>
         <p>{cur.desc}</p>

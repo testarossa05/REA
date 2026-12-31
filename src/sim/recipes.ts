@@ -48,6 +48,19 @@ export const win = (x: number, a: number, b: number, w: number) =>
 
 export const has = (f: Facility, id: string) => f.upgrades.includes(id);
 
+/** 공정식 밖에서 쓰는 기술 계수. 시뮬레이션과 「포트폴리오」 창이 같은 값을 본다 */
+export const COEF = {
+  bag: 0.4, // 비산먼지
+  dome: 0.15, // 비산먼지
+  scr: 0.35, // SOx·NOx
+  steam: 0.37, // 부생가스 발전효율
+  gtcc: 0.46,
+  slag: 0.25, // 급랭하지 않은 슬래그 단가 만원/t
+  l2: 0.98, // 기타 변동비
+  pdm: 0.6, // 돌발고장
+  ai: 0.75, // 돌발상황
+};
+
 const blank = (): Recipe => ({
   cap: 0,
   in: {},

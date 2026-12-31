@@ -64,7 +64,7 @@ function createWindow() {
 
   // 외부 링크는 기본 브라우저로 연다. 게임 창 자체는 다른 주소로 이동하지 않는다.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -75,10 +75,11 @@ function createWindow() {
 }
 
 ipcMain.handle('save-file', async (_e, { name, text }) => {
+  const csv = /\.csv$/i.test(String(name));
   const r = await dialog.showSaveDialog(win, {
-    title: '세이브 파일 내보내기',
+    title: csv ? '제품명 표 내보내기' : '세이브 파일 내보내기',
     defaultPath: path.join(app.getPath('documents'), String(name).replace(/[\\/:*?"<>|]/g, '_')),
-    filters: [{ name: '스틸 타이쿤 세이브', extensions: ['json'] }],
+    filters: [csv ? { name: '엑셀용 표(CSV)', extensions: ['csv'] } : { name: '스틸 타이쿤 세이브', extensions: ['json'] }],
   });
   if (r.canceled || !r.filePath) return false;
   fs.writeFileSync(r.filePath, String(text), 'utf8');

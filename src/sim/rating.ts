@@ -1,7 +1,7 @@
 // 회사 평점(0~1000): 고객·환경·안전·기술·재무 각 200점
 import { DEF } from './facilities';
 import { FAMILY, MAT } from './materials';
-import { clamp, has } from './recipes';
+import { COEF, clamp, has } from './recipes';
 import type { Sim } from './sim';
 import { PROD } from './sim';
 import { TECHS } from './techs';
@@ -12,8 +12,8 @@ export function emission(sim: Sim, f: Facility) {
   const e = DEF[f.type].env;
   if (!e || f.state === 'building') return { dust: 0, gas: 0, noise: 0 };
   const u = 0.25 + 0.75 * Math.min(1, f.util);
-  const dust = e.dust * (has(f, 'bag') ? 0.4 : 1) * (has(f, 'dome') ? 0.15 : 1);
-  const gas = e.gas * (has(f, 'scr') ? 0.35 : 1);
+  const dust = e.dust * (has(f, 'bag') ? COEF.bag : 1) * (has(f, 'dome') ? COEF.dome : 1);
+  const gas = e.gas * (has(f, 'scr') ? COEF.scr : 1);
   void sim;
   return { dust: dust * u, gas: gas * u, noise: e.noise * u };
 }
