@@ -77,6 +77,19 @@ const store = (): Storage | null => {
     return null;
   }
 };
+/** 적어 둔 것이 다음에 켤 때까지 남는 곳인지. 웹 페이지 틀 안에서는 지워질 수 있다고 본다 */
+export const KEPT =
+  !FRAMED &&
+  (() => {
+    try {
+      const ls = store()!;
+      ls.setItem(`${PREFIX}probe`, '1');
+      ls.removeItem(`${PREFIX}probe`);
+      return true;
+    } catch {
+      return false;
+    }
+  })();
 
 export function saveTo(slot: Slot, sim: Sim): string {
   const ls = store();

@@ -19,7 +19,7 @@ export interface Book {
   extra: Extra[];
 }
 
-const MAX = { name: 60, note: 200, url: 300, extra: 200 };
+const MAX = { name: 60, note: 200, url: 2000, extra: 200 };
 const text = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 export const isUrl = (v: string) => /^https?:\/\/[^\s<>"']+$/i.test(v);
 
@@ -145,7 +145,7 @@ export interface Read {
   book: Book;
   named: number;
   extra: number;
-  /** 건너뛴 줄과 이유 */
+  /** 뺐거나 옮겨 넣어 이용자가 확인할 줄과 이유 */
   skipped: string[];
 }
 /** 채워 온 표를 읽는다. 칸 순서가 바뀌거나 다른 칸이 끼어 있어도 제목으로 찾는다 */
@@ -164,16 +164,22 @@ export function readTable(t: string): Read {
     const line = `${at + n + 2}번째 줄 「${p.name.slice(0, 20)}」`;
     const id = get('항목ID');
     if (p.url && !isUrl(p.url)) skipped.push(`${line}: 주소가 http로 시작하지 않아 주소만 뺐습니다`);
+    if (p.name.length > MAX.name || p.note.length > MAX.note) skipped.push(`${line}: 길이 제한(제품명 ${MAX.name}자, 설명 ${MAX.note}자)을 넘어 뒤를 잘랐습니다`);
     if (id) {
-      if (ITEM[id]) raw.names[id] = p;
-      else skipped.push(`${line}: 항목ID 「${id.slice(0, 20)}」가 게임에 없습니다`);
+      if (!ITEM[id]) skipped.push(`${line}: 항목ID 「${id.slice(0, 20)}」가 게임에 없습니다`);
+      else if (raw.names[id]) {
+        // 한 항목에 제품이 둘 이상이면 뒤의 것도 같은 공정에 남긴다
+        raw.extra.push({ ...p, stage: ITEM[id].stage });
+        skipped.push(`${line}: 「${ITEM[id].name}」에 이미 제품이 있어 「게임에 없는 자사 제품」에 넣었습니다`);
+      } else raw.names[id] = p;
       return;
     }
     const s = STAGES.find((k) => key(k.name) === key(get('공정')));
     if (s) raw.extra.push({ ...p, stage: s.id });
-    else skipped.push(`${line}: 공정 이름을 알 수 없습니다`);
+    else skipped.push(`${line}: 공정 칸이 표 위쪽의 공정 이름과 다릅니다`);
   });
   const book = clean(raw);
+  if (raw.extra.length > MAX.extra) skipped.push(`게임에 없는 제품은 ${MAX.extra}개까지 넣을 수 있어 ${raw.extra.length - MAX.extra}개를 뺐습니다`);
   return { book, named: Object.keys(book.names).length, extra: book.extra.length, skipped };
 }
 

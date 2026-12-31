@@ -9,7 +9,7 @@ import type { Product } from '../../game/products';
 import { CASES, effect } from '../../sim/effect';
 import { DEF } from '../../sim/facilities';
 import { has } from '../../sim/recipes';
-import { FRAMED } from '../../sim/save';
+import { FRAMED, KEPT } from '../../sim/save';
 import type { Sim } from '../../sim/sim';
 import { TECH } from '../../sim/techs';
 import { josa, num, signed, won } from '../format';
@@ -45,7 +45,8 @@ const ownIn = (s: StageId) => ITEMS.filter((i) => i.stage === s && products.of(i
 
 function Line({ w }: { w: Win }) {
   const sim = game.sim!;
-  const [only, setOnly] = useState(false);
+  const [mineOnly, setOnly] = useState(false);
+  const only = mineOnly && products.count > 0;
   const cur = ITEM[w.arg] ?? ITEM.bf;
   const stage = STAGES.find((s) => s.id === cur.stage)!;
   const all = ITEMS.filter((i) => i.stage === stage.id);
@@ -284,7 +285,7 @@ function Edit({ i, p, done }: { i: Item; p: Product | null; done: () => void }) 
     <form ref={form} class="mine form" onSubmit={save}>
       <input class="fld" name="name" maxLength={60} placeholder="자사 제품명" aria-label="자사 제품명" defaultValue={p?.name} data-id="pf-name" />
       <input class="fld" name="note" maxLength={200} placeholder="한 줄 설명(선택)" aria-label="한 줄 설명" defaultValue={p?.note} />
-      <input class="fld" name="url" maxLength={300} placeholder="제품 페이지 https://…(선택)" aria-label="제품 페이지 주소" defaultValue={p?.url} />
+      <input class="fld" name="url" maxLength={2000} placeholder="제품 페이지 https://…(선택)" aria-label="제품 페이지 주소" defaultValue={p?.url} />
       <div class="row">
         <button type="submit" class="btn bev go sm" data-id="pf-save">
           저장
@@ -334,7 +335,7 @@ function Names() {
         game.say('good', `제품명 ${products.count}개를 넣었습니다`);
       });
     } catch (e) {
-      game.say('bad', (e as Error).message);
+      game.say('bad', e instanceof DOMException ? '파일을 읽지 못했습니다. 엑셀에서 열려 있으면 닫고 다시 불러오세요' : (e as Error).message);
     }
   };
   const add = () => {
@@ -345,7 +346,8 @@ function Names() {
   return (
     <div class="col">
       <p>
-        제품명을 넣으면 이 창과 함께 건설, 업그레이드, 연구, 백과 창과 지도 이름표에 나옵니다. <b>이 PC에만 저장되고</b> 게임 저장 파일에는 들어가지 않습니다.
+        제품명을 넣으면 이 창과 함께 건설, 업그레이드, 연구, 백과 창과 지도 이름표에 나옵니다. {KEPT ? <b>이 PC에만 저장되고</b> : <b>여기에서는 닫으면 지워질 수 있으니 아래 단추로 표를 따로 보관하세요.</b>}
+        {KEPT ? ' 게임 저장 파일에는 들어가지 않습니다.' : ' 게임 저장 파일에도 들어가지 않습니다.'}
       </p>
       <div class="row wrap">
         <Btn id="pf-export" onClick={() => void game.exportProducts()}>

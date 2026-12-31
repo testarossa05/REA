@@ -279,7 +279,11 @@ class Game {
   private async give(name: string, text: string, type: string, clip: string, copied: string) {
     const d = window.steelDesktop;
     if (d) {
-      if (await d.saveFile(name, text)) this.say('good', '파일로 저장했습니다');
+      try {
+        if (await d.saveFile(name, text)) this.say('good', '파일로 저장했습니다');
+      } catch {
+        this.say('bad', '파일로 저장하지 못했습니다. 같은 파일을 엑셀에서 열어 두었다면 닫고 다시 해 보세요');
+      }
       return;
     }
     if (FRAMED) {

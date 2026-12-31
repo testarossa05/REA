@@ -109,6 +109,16 @@ describe('제품명 표', () => {
     expect(r.extra).toBe(1);
     expect(r.skipped.length).toBe(4);
     expect(() => readTable('이름,값\n1,2')).toThrow('항목ID');
+    // 한 항목에 제품이 둘이면 뒤의 것도 버리지 않고 같은 공정에 남긴다
+    const two = readTable('항목ID,자사 제품명\nems_s,제품 차\nems_s,제품 카\n');
+    expect(two.book.names.ems_s.name).toBe('제품 차');
+    expect(two.book.extra).toEqual([{ stage: ITEM.ems_s.stage, name: '제품 카', note: '', url: '' }]);
+    expect(two.skipped.length).toBe(1);
+    // 잘라 넣었거나 개수를 넘겨 뺀 것도 알려 준다
+    const long = readTable(`항목ID,공정,자사 제품명\nbf,제선,${'가'.repeat(61)}\n${',제강,제품 타\n'.repeat(201)}`);
+    expect(long.book.names.bf.name.length).toBe(60);
+    expect(long.extra).toBe(200);
+    expect(long.skipped.length).toBe(2);
   });
   it('엑셀이 저장하는 세 가지 글자 형식을 읽는다', () => {
     expect(decode(new TextEncoder().encode('\uFEFF가,나').buffer as ArrayBuffer)).toBe('가,나');
