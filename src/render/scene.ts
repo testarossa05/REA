@@ -1,6 +1,7 @@
 // 게임 화면: 카메라, 조명, 설비 표시, 물류, 입자, 선택·배치 표시
 import * as THREE from 'three';
 import { DEF, footprint } from '../sim/facilities';
+import { STORAGE } from '../sim/sim';
 import type { Sim } from '../sim/sim';
 import { dateOf } from '../sim/state';
 import type { FacType, Facility } from '../sim/types';
@@ -44,6 +45,8 @@ class FacView {
   icon: THREE.Sprite | null = null;
   iconKind: IconKind | '' = '';
   hot = true;
+  /** 건설 현장 모습으로 표시 중 */
+  site = false;
   load = 0;
   pop = 1;
   center = new THREE.Vector3();
@@ -301,6 +304,7 @@ export class GameScene {
     const d = DEF[f.type];
     const [w, dp] = footprint(f.type, f.rot);
     const site = f.state === 'building' && d.days > 0;
+    v.site = site;
     const pre = site
       ? this.prefab(`site|${d.size.join()}|${d.height}|${key.split('|')[3]}`, (b) => siteModel(b, d.size[0], d.size[1], d.height, 1 - f.left / d.days))
       : this.facPrefab(f.type, f.upgrades);
@@ -361,7 +365,7 @@ export class GameScene {
         if (v) this.world.remove(v.group);
         v = this.build(f, key);
         // 준공 순간 살짝 튀어 오른다
-        if (was && was.key.includes('|b') && !key.includes('|b')) {
+        if (was && was.site && !v.site) {
           v.pop = 0;
           this.burst(v);
         } else if (!was && !force) v.pop = 0.35;
@@ -378,7 +382,7 @@ export class GameScene {
         this.lampDirty = true;
       }
       v.load = run ? Math.min(1, f.util) : 0;
-      if (run && DEF[f.type].cap === 0) v.load = 0.6;
+      if (run && (DEF[f.type].cap === 0 || STORAGE.has(f.type))) v.load = 0.6;
     }
     for (const [id, v] of this.views)
       if (!seen.has(id)) {

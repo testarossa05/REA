@@ -1,27 +1,35 @@
-import * as THREE from 'three';
+import { render } from 'preact';
+import { App } from './ui/app';
+import { game } from './game/game';
+import './ui/style.css';
 
-// 빌드 경로 확인용 최소 화면(이후 게임 본체로 교체)
-const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-r.setSize(innerWidth, innerHeight);
-document.body.style.margin = '0';
-document.body.append(r.domElement);
-const scene = new THREE.Scene();
-scene.background = new THREE.Color('#7fb0c8');
-const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
-cam.position.set(3, 3, 4);
-cam.lookAt(0, 0, 0);
-scene.add(new THREE.HemisphereLight('#ffffff', '#556655', 3));
-const box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial({ color: '#d8632a' }));
-scene.add(box);
-let frames = 0;
-r.setAnimationLoop(() => {
-  frames++;
-  box.rotation.y += 0.01;
-  r.render(scene, cam);
-});
 declare global {
   interface Window {
-    __steelSmoke?: () => unknown;
+    __steelSmoke?: () => Record<string, unknown>;
+    __game?: typeof game;
   }
 }
-window.__steelSmoke = () => ({ frames, webgl: r.getContext().getParameter(r.getContext().VERSION), text: document.title });
+
+render(<App />, document.getElementById('app')!);
+
+/** 빌드 검증용: 프레임·시뮬레이션·그래픽이 살아 있는지 알려준다 */
+window.__steelSmoke = () => {
+  const st = game.stats;
+  const s = game.sim?.s;
+  return {
+    ok: st.frames > 20 && st.calls > 5 && st.tris > 1000 && !!s && s.t > 0,
+    ...st,
+    screen: game.screen,
+    scenario: s?.scenario,
+    day: s ? Math.round(s.t * 10) / 10 : null,
+    facilities: s?.facs.length ?? 0,
+    crude: Math.round(s?.flows.crude ?? 0),
+    error: game.error,
+  };
+};
+window.__game = game;
+
+// ?play=<시나리오>로 열면 첫 화면을 건너뛴다(빌드 검증과 화면 캡처용)
+const q = new URLSearchParams(location.search);
+const play = q.get('play');
+if (play) setTimeout(() => game.newGame(play), 60);

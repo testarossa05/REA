@@ -375,7 +375,6 @@ export class Sim implements Ctx {
     const set = new Set(cells(type, x, y, rot).map((k) => idx(k.x, k.y)));
     if (s.trees.some((t) => set.has(t))) s.trees = s.trees.filter((t) => !set.has(t));
     if (!instant) this.spendCapex(d.cost);
-    else s.led.capex += 0;
     this.dirty = true;
     this.w.rebuild();
     this.sync();
@@ -1466,9 +1465,12 @@ export class Sim implements Ctx {
 
   private research() {
     const s = this.s;
-    if (!s.techNow || s.staff.res <= 0) return;
+    if (!s.techNow) return;
     const t = TECH[s.techNow];
-    s.techPts[t.id] = (s.techPts[t.id] ?? 0) + s.staff.res * RND_FUND[s.techFund].speed;
+    // 과제가 없을 때 쌓인 현장 노하우를 새 과제에 보탠다
+    const bank = s.flags.bankPts ?? 0;
+    if (bank > 0) s.flags.bankPts = 0;
+    s.techPts[t.id] = (s.techPts[t.id] ?? 0) + bank + s.staff.res * RND_FUND[s.techFund].speed;
     if (s.techPts[t.id] >= t.pts) this.finishTech(t.id);
   }
   finishTech(id: string) {

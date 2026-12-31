@@ -5,6 +5,7 @@ import { warmup } from './market';
 import { offer } from './orders';
 import { Sim } from './sim';
 import { newState, opIncome } from './state';
+import { TECHS } from './techs';
 import type { FacType, SimState } from './types';
 import { cells, idx, roadLine } from './world';
 import type { Cell } from './world';
@@ -144,8 +145,8 @@ export const SCENARIOS: ScenarioDef[] = [
     learn: ['스크랩-전기로 공정', '연속주조의 주조속도와 과열도', '스크랩-철근 스프레드', '납기와 지체상금'],
     years: 4,
     goals: [
-      { id: 'g1', text: '철근 누적 판매', cur: (m) => (m.s.totals.mats.rebar ?? 0) / 10000, target: 30, unit: '만t' },
-      { id: 'g2', text: '월 영업이익 최고기록', cur: (m) => maxMonth(m, (k) => k.op), target: 60, unit: '억원' },
+      { id: 'g1', text: '철근 누적 판매', cur: (m) => (m.s.totals.mats.rebar ?? 0) / 10000, target: 100, unit: '만t' },
+      { id: 'g2', text: '월 영업이익 최고기록', cur: (m) => maxMonth(m, (k) => k.op), target: 130, unit: '억원' },
       { id: 'g3', text: '회사 평점', cur: (m) => m.s.rating.total, target: 600, unit: '점' },
     ],
     make: () => {
@@ -253,10 +254,9 @@ export const SCENARIOS: ScenarioDef[] = [
     years: 0,
     goals: [],
     make: () => {
-      const sim = new Sim(newState({ scenario: 'sandbox', cash: 100000, credit: 0 }));
+      const sim = new Sim(newState({ scenario: 'sandbox', cash: 100000, credit: 0, tech: TECHS.map((t) => t.id) }));
       sim.s.flags.freeMoney = 1;
       sim.s.flags.incidents = 0;
-      sim.s.flags.allTech = 1;
       begin(sim);
       return sim;
     },
