@@ -8,6 +8,7 @@ export function makeMats(): Mats {
     solid: new THREE.MeshLambertMaterial({ vertexColors: true }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     win: new THREE.MeshBasicMaterial({ color: '#35505f' }),
+    cold: new THREE.MeshLambertMaterial({ vertexColors: true, color: '#4a3630' }),
   };
 }
 

@@ -542,6 +542,8 @@ const blast: ModelFn = (b, up) => {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.pipe([[cx + sx * 0.2, y0 + 2.6, cz + sz * 0.2], [cx + sx * 0.36, y0 + 3.15, cz + sz * 0.36], [cx, top, cz]], 0.065, P.silver, 7);
   b.box(cx, y0 + 2.8, cz, 0.36, 0.42, 0.36, P.dark, P.steelL);
   b.lathe(cx, y0 + 3.2, cz, [[0.08, 0], [0.2, 0.16], [0.2, 0.36]], P.steelL, 10);
+  b.cyl(cx - 0.12, top, cz, 0.035, 0.035, 0.35, P.steel, 6);
+  b.puff([cx - 0.12, top + 0.38, cz], 'flame', 12, { size: 0.4, flare: true });
   const dx = 1.95;
   const dz = -1.55;
   b.pipe([[cx, top, cz], [cx + 0.4, top + 0.02, cz - 0.3], [dx, 2.55, dz]], 0.12, P.silver, 9);
@@ -1401,22 +1403,23 @@ const canteen: ModelFn = (b) => {
 
 // ───────────────────────── 조경 ─────────────────────────
 
-export function treeGeo(b: B, kind: 1 | 2 | 3) {
+export const LEAF: Record<1 | 2 | 3, string> = { 1: '#4c7747', 2: '#6d9a4a', 3: '#f0b7c6' };
+/** 나무. 인스턴스 색을 곱해 쓸 때는 leaf를 흰색으로 준다 */
+export function treeGeo(b: B, kind: 1 | 2 | 3, leaf: string = LEAF[kind]) {
   if (kind === 1) {
     b.cyl(0, 0, 0, 0.05, 0.04, 0.2, '#6b4a34', 6);
-    b.cyl(0, 0.16, 0, 0.27, 0.03, 0.42, '#ffffff', 7);
-    b.cyl(0, 0.4, 0, 0.21, 0.02, 0.36, '#ffffff', 7);
-    b.cyl(0, 0.62, 0, 0.14, 0.0, 0.28, '#ffffff', 7);
+    b.cyl(0, 0.16, 0, 0.27, 0.03, 0.42, leaf, 7);
+    b.cyl(0, 0.4, 0, 0.21, 0.02, 0.36, leaf, 7);
+    b.cyl(0, 0.62, 0, 0.14, 0.0, 0.28, leaf, 7);
   } else if (kind === 2) {
     b.cyl(0, 0, 0, 0.055, 0.04, 0.28, '#6b4a34', 6);
-    b.ball(0, 0.2, 0, 0.27, '#ffffff', 8);
-    b.ball(0.13, 0.32, 0.08, 0.17, '#eeeeee', 7);
-    b.ball(-0.12, 0.3, -0.07, 0.18, '#f6f6f6', 7);
+    b.ball(0, 0.2, 0, 0.27, leaf, 7);
+    b.ball(0.12, 0.33, 0.07, 0.17, leaf, 6);
   } else {
     b.cyl(0, 0, 0, 0.05, 0.035, 0.26, '#5b4436', 6);
-    b.ball(0, 0.2, 0, 0.23, '#ffffff', 8);
-    b.ball(0.15, 0.26, -0.05, 0.15, '#f4f4f4', 7);
-    b.ball(-0.12, 0.28, 0.1, 0.16, '#fafafa', 7);
+    b.ball(0, 0.2, 0, 0.23, leaf, 7);
+    b.ball(0.14, 0.28, -0.05, 0.15, leaf, 6);
+    b.ball(-0.12, 0.28, 0.1, 0.15, leaf, 6);
   }
 }
 const bed: ModelFn = (b) => {

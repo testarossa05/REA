@@ -49,6 +49,8 @@ export interface Emitter {
   rise?: number;
   /** 이 업그레이드가 있으면 배출이 줄어든다 */
   cut?: string;
+  /** 부생가스를 방산할 때만 켜지는 불꽃 */
+  flare?: boolean;
 }
 export type MatKind = 'solid' | 'glow' | 'win';
 
@@ -432,6 +434,8 @@ export interface Mats {
   solid: THREE.Material;
   glow: THREE.MeshBasicMaterial;
   win: THREE.MeshBasicMaterial;
+  /** 멈춘 설비의 식은 쇳물 */
+  cold: THREE.Material;
 }
 
 /** B를 Object3D로 만든다 */
